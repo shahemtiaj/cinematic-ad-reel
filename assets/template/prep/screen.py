@@ -27,8 +27,18 @@ def bubbles(p,msgs,times,right=(0,2),y=232,m=26):
             k=.7+.3*eo(q); mm=cv2.resize(mi,None,fx=k,fy=k,interpolation=cv2.INTER_AREA) if k<1 else mi; h,w=mm.shape[:2]; x=b.shape[1]-m-w if i in right else m; r=b[yy:yy+h,x:x+w]; al=mm[...,3:4].astype(np.float32)/255*min(1,q*2); r[:]=np.clip(r*(1-al)+mm[...,:3]*al,0,255); yy+=mi.shape[0]+m
         return b
     return f
+def seq(ps,times):
+    """whole pages, one after another: a login that fills in, then the result"""
+    im=[cv2.imread(p) for p in ps]
+    return lambda t: im[max(i for i,x in enumerate(times) if t>=x)]
+def lines(p,n,t0,step,top=76,h=84,bg=(22,15,11)):
+    """terminal: n lines appear one after another"""
+    im=cv2.imread(p)
+    def f(t):
+        a=im.copy(); k=int(np.floor((t-t0)/step))+1; k=min(n,max(0,k)); a[top+k*h:]=bg; return a
+    return f
 SCREENS={
- # clip: corners in frame i0 | i0 | spans: parts of each edge that are never covered, clockwise and in this direction: top left->right, right top->bottom, bottom RIGHT->left, left BOTTOM->top; 0..1, leave out fingers, corners and the notch | ui(t) | th: how bright the lit screen is (0-255) | grow: closes gaps in the lit area | lit: brightness of the finished screen (number or BGR triple)
+ # clip: corners in frame i0 | i0 | spans: parts of each edge that are never covered, clockwise and in this direction: top left->right, right top->bottom, bottom RIGHT->left, left BOTTOM->top; 0..1, leave out fingers, corners and the notch | ui(t) | th: how bright the lit screen is (0-255) | grow: closes gaps in the lit area | lit: brightness of the finished screen (number or BGR triple) | big: 1.007 makes the picture a hair larger when a bright rim of the old screen shows
  #'laptop':dict(q=[(200,600),(1000,610),(1010,1100),(190,1090)],i0=0,spans=[[(.06,.94)]]*4,ui=lambda:appear(cfg.UI+'/app.png',(((130,250),.42),((262,390),.72)),310),th=170,grow=9,lit=.985),
 }
 def frames(n):
@@ -80,6 +90,7 @@ def bright(f,q,th,grow):
 def comp(n):
     c=SCREENS[n]; Q=np.load(X+n+'_q.npy'); ui=c['ui'](); p=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','bgr24','-s',f'{FW}x{FH}','-r',str(cfg.FPS),'-i','-','-c:v','libx264','-preset','veryfast','-crf','10','-g','15','-pix_fmt','yuv420p',f'{X}{n}_c.mp4'],stdin=subprocess.PIPE); o=[]; F=frames(n)
     for i,(f,q) in enumerate(zip(F,Q)):
+        q=q.mean(0)+(q-q.mean(0))*c.get('big',1.0)
         u=ui(i/cfg.FPS); h,w=u.shape[:2]; M=cv2.getPerspectiveTransform(np.float32([[0,0],[w,0],[w,h],[0,h]]),q.astype(np.float32)); k=max(1,np.hypot(*(q[1]-q[0]))/w); u2=cv2.GaussianBlur(u,(0,0),.45*w/np.hypot(*(q[1]-q[0]))) if w>1.3*np.hypot(*(q[1]-q[0])) else u; W_=cv2.warpPerspective(u2,M,(FW,FH),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE); m=np.zeros((FH,FW),np.uint8); cv2.fillConvexPoly(m,(q*16).astype(np.int32),255,cv2.LINE_AA,4); a=(np.minimum(bright(f,q,c['th'],c['grow']),m).astype(np.float32)/255)[...,None]; f=np.clip(f*(1-a)+W_.astype(np.float32)*np.float32(c.get('lit',.97))*a,0,255).astype(np.uint8); p.stdin.write(f.tobytes())
         if i in np.linspace(0,len(F)-1,5).astype(int): o.append(cv2.resize(f,None,fx=.38,fy=.38,interpolation=cv2.INTER_AREA))
     p.stdin.close(); p.wait(); cv2.imwrite(f'{cfg.WORK}/{n}_comp.jpg',np.hstack(o)); print(n+'_c.mp4 ready, look at work/'+n+'_comp.jpg')
