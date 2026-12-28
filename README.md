@@ -4,7 +4,7 @@ A free Claude skill that turns raw talking-head takes into a finished vertical a
 
 Everything is painted with code (Python, OpenCV, a little C) and encoded with ffmpeg. No AI video or image generator is used, and no video editor is needed.
 
-<p align="center"><img src="docs/demo.gif" width="728" alt="Three vertical ads playing side by side: gradient Bangla and English captions over real footage, with zoom, curve, light and light-leak transitions"></p>
+<p align="center"><img src="docs/demo.gif" width="728" alt="Three vertical ads playing side by side: lime gradient Bangla and English captions over real footage, with zoom, curve, light and light-leak transitions"></p>
 
 <p align="center"><b><a href="../../releases/latest">Download the skill</a></b> · made by <a href="https://shahemtiaj.com">Shah Emtiaj</a></p>
 
@@ -12,19 +12,21 @@ Everything is painted with code (Python, OpenCV, a little C) and encoded with ff
 
 **Text goes behind the head, by itself.** A caption that touches the presenter's hair or face is painted behind him, and the check tells you when a word can no longer be read.
 
-<p align="center"><img src="docs/behind.gif" width="608" alt="The same shot twice: left the caption lies on his hair, right it stands behind his head"></p>
+<p align="center"><img src="docs/behind.gif" width="720" alt="The same shot twice with one giant Bangla word: left it lies on his hair, right it stands behind his head"></p>
 
 **Clean cut-out, no green screen.** Hair, ears, glasses and hands, from a normal clip in a normal room.
 
-<p align="center"><img src="docs/cutout.gif" width="712" alt="Three steps side by side: the raw clip, the man cut out on flat orange, and the same man in front of fireworks in the ad"></p>
+<p align="center"><img src="docs/cutout.gif" width="720" alt="Left the raw clip, right the same man cut out while the background behind him changes: transparent grid, fireworks, blue tech, sparklers, flat lime"></p>
 
 **Captions on the word.** Every word lands when it is spoken, Bangla and English in one line.
 
-<p align="center"><img src="docs/captions.gif" width="712" alt="Three shots: a headline above a laptop, a dial that lights up around the presenter, an offer line over a sparkler"></p>
+<p align="center"><img src="docs/captions.gif" width="720" alt="Four Bangla caption styles: gradient, letter by letter, highlight bar and dashed box"></p>
 
-**Transitions with their own sound.** Light leak, circle, curve, zoom, burn and push.
+**Transitions with their own sound.** Light leak, circle, curve, zoom, flash and more.
 
-<p align="center"><img src="docs/transitions.gif" width="712" alt="Six short shots joined by six different transitions"></p>
+<p align="center"><img src="docs/transitions.gif" width="720" alt="Five numbered transitions: light leak, circle, curve, zoom and flash"></p>
+
+Lime is only the colour of these previews. Your ad gets your own brand colour, set in one line of `config.py`.
 
 ## What it does
 
@@ -41,7 +43,7 @@ Everything is painted with code (Python, OpenCV, a little C) and encoded with ff
 
 It was distilled from three real Bangla ads and every correction their client wrote. Those corrections are now rules in [`references/`](references).
 
-![Stills from one ad with the included fonts. The green line is the Reels safe zone.](examples/style-sheet.jpg)
+![Stills from one ad with the included fonts. The white line is the Reels safe zone.](examples/style-sheet.jpg)
 
 ## Install
 
