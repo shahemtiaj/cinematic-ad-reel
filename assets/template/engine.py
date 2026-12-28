@@ -72,7 +72,7 @@ def _lk(p):
     """size of the Latin capitals next to a Bangla face, from the measured height of its top bar (tuned by eye: bar .622 of the size, Latin .965). A Latin face other than Bebas Neue is brought to the same capital height"""
     im=Image.new('L',(1600,2000)); ImageDraw.Draw(im).text((300,1300),'ম',font=ImageFont.truetype(p,1000,layout_engine=ImageFont.Layout.RAQM),fill=255,anchor='ls'); r=(np.array(im)>128).sum(1); b=ImageFont.truetype(LAT,1000,layout_engine=ImageFont.Layout.RAQM).getbbox('H',anchor='ls'); return round(.965*(1300-int(np.where(r>r.max()*.8)[0][0]))/622*(1 if abs(b[3]-b[1]-700)<4 else 700/(b[3]-b[1])),3)
 LKS={k:cfg.LATIN_SCALE or _lk(p) for k,p in FN.items()}; LK=LKS['S']
-_run=regex.compile(r"[A-Za-z0-9](?:[A-Za-z0-9 .,/&+:'%()!?\-]*[A-Za-z0-9.!?)%+])?")
+_run=regex.compile(r"^-$|[A-Za-z0-9&](?:[A-Za-z0-9 .,/&+:'%()!?\-]*[A-Za-z0-9.!?)%+&\-])?")
 class Mix:
     """Bangla in its own face, every Latin run in capitals of the Latin face (Bebas Neue)"""
     def __init__(s,f,sz):
@@ -86,6 +86,13 @@ class Mix:
         for m in _run.finditer(t): add(t[p:m.start()],s.b,0); add(m.group().upper(),s.l,1); p=m.end()
         add(t[p:],s.b,0); s.c[t]=(o,x); return s.c[t]
     def getlength(s,t): return s.runs(t)[1]
+    def at(s,t,i):
+        """where character i of the whole line starts, so a single word or letter stands exactly where it does in the finished line"""
+        p=0
+        for x,u,F,lat in s.runs(t)[0]:
+            if i<p+len(u): return x+F.getlength(u[:i-p])+(s.tr*(i-p) if lat else 0)
+            p+=len(u)
+        return s.runs(t)[1]
     def text(s,im,xy,t):
         d=ImageDraw.Draw(im); X,Y=xy
         for x,u,F,lat in s.runs(t)[0]:
@@ -186,13 +193,13 @@ class Tx:
         s.full=mk(t,0); times=[times] if not isinstance(times,(list,tuple)) else list(times); s.units=[]; pos=k=0
         if mode=='word':
             for i,w_ in enumerate(t.split(' ')):
-                x0=F_.getlength(t[:pos]) if pos else 0; sp=mk(w_,x0); tm=times[i] if i<len(times) else times[-1]+.1*(i-len(times)+1)
+                x0=F_.at(t,pos); sp=mk(w_,x0); tm=times[i] if i<len(times) else times[-1]+.1*(i-len(times)+1)
                 if sp: s.units.append((sp,tm,i))
                 pos+=len(w_)+1
         else:
             for c in regex.findall(r'\X',t):
                 if c!=' ':
-                    x0=F_.getlength(t[:pos]) if pos else 0; sp=mk(c,x0)
+                    x0=F_.at(t,pos); sp=mk(c,x0)
                     if sp: s.units.append((sp,times[0]+k*stag,k)); k+=1
                 pos+=len(c)
         s.t0=s.units[0][1]; s.tset=s.units[-1][1]+(.30 if mode!='word' else .42); s.hits=[u[1] for u in s.units]
@@ -203,8 +210,12 @@ class Tx:
         """top and bottom of what is really painted, dashed box included"""
         if not s.box: return s.bb[1],s.bb[3]
         p=BOXPAD+BOXTH; q=14+BOXTH; return min(s.body[0]-p,s.bb[1]-q),max(s.body[1]+p,s.bb[3]+q)      # optically centred: equal air above and below the body, tails stay inside
-    def draw(s,d,t,dx=0,dy=0,op=1.):
+    def draw(s,d,t,dx=0,dy=0,op=1.,front=False):
+        """a text that touches the presenter's head goes behind it by itself. front=True only for words on a panel that covers him on purpose"""
         if t<min(s.t0,s.boxt): return
+        g=int(s.size*.9)+40; q=lambda: s._draw(d,t,dx,dy,op)
+        return q() if front else behind(d,(s.bb[0]+dx-g,s.bb[1]+dy-g,s.bb[2]+dx+g,s.bb[3]+dy+g),q)
+    def _draw(s,d,t,dx,dy,op):
         o=1.;bl=0;ey=0
         if s.tout is not None and t>s.tout:
             q=(t-s.tout)/.17
@@ -325,11 +336,57 @@ def clean_edge(fg,mm):
     def est(w,r1,r2):
         x=I_*w[...,None]; n1,d1=cv2.blur(x,(r1,r1)),cv2.blur(w,(r1,r1)); n2,d2=cv2.blur(x,(r2,r2)),cv2.blur(w,(r2,r2)); return (n1+.02*n2)/(d1+.02*d2+1e-5)[...,None]
     Fg=est(np.clip((a-.93)/.07,0,1),13,61); Bg=est(np.clip((.06-a)/.06,0,1),13,61); y,x=np.nonzero((mm>0)&(mm<250)); al=mm[y,x].astype(np.float32)[:,None]/255; F_=Fg[y>>1,x>>1]; fg[y,x]=np.clip(F_+al*(fg[y,x]-al*F_-(1-al)*Bg[y>>1,x>>1]),0,255).astype(np.uint8)
+def fill_hole(c,w):
+    """the room where the person stands, grown in from the rim of the hole at every scale, so no outline of him stays behind in it"""
+    P=[]; C=c*w[...,None]; A=w
+    while min(A.shape)>4: P.append((C,A)); C,A=cv2.pyrDown(C),cv2.pyrDown(A); g=np.minimum(1/np.maximum(A,1e-3),4.); C,A=C*g[...,None],A*g
+    q=C/np.maximum(A,1e-3)[...,None]
+    for C,A in reversed(P): q=C+cv2.pyrUp(q,dstsize=(A.shape[1],A.shape[0]))*(1-A)[...,None]
+    return q
+def _geo(m):
+    """hair line, centre, width and lower end (collar) of the head in one small mask"""
+    m=m>128; r=np.where(m.sum(1)>24)[0]
+    if not len(r): return None
+    top=int(r[0]); c=m[top:top+60].sum(0); cx=int((np.arange(m.shape[1])*c).sum()/max(1,c.sum())); w=[]
+    for y in range(top,min(top+640,len(m))):
+        row=m[y]
+        if not row[cx]: w.append(0); continue
+        a,b=np.where(~row[:cx])[0],np.where(~row[cx:])[0]; w.append((cx+b[0] if len(b) else len(row))-(a[-1] if len(a) else 0))
+    w=np.convolve(np.pad(np.array(w,float),4,mode='edge'),np.ones(9)/9,'valid'); lo=None
+    for i in range(60,len(w)):                                          # the neck: the outline gets narrower below the ears and wider again at the shoulders
+        big=w[10:i].max()
+        if w[i]<.88*big and (lo is None or w[i]<w[lo]): lo=i
+        if lo is not None and w[i]>1.28*w[lo]: return top,cx,int(w[10:lo].max()),int(i+.06*w[10:lo].max())          # beard and chin included
+        if lo is None and (w[i]>1.28*w[10:max(11,i-14)].max() or i>=1.6*big): return top,cx,int(w[10:max(11,i-14)].max()),i      # no neck to be seen (long hair, beard, hood): shoulders, or the proportions of a head
+    return None
+_GEO={}
+def head_geo(f):
+    """(top, centre, width, height) of the head for frame f, smoothed over its take, in pixels of the 720 wide mask"""
+    x=next((x for x in TL if x['f0']<=f<x['f0']+x['n']),None); a,n=(x['f0'],x['n']) if x else (TL[-1]['f0']+TL[-1]['n'],BS().n-TL[-1]['f0']-TL[-1]['n'])
+    if a not in _GEO:
+        from scipy.ndimage import median_filter,gaussian_filter1d
+        fs=list(range(a,a+max(1,n),3)); g=[_geo(BS().M[min(k,BS().n-1)]) for k in fs]; ok=[(k,v) for k,v in zip(fs,g) if v]
+        if not ok: _GEO[a]=None
+        else:
+            k_=[k for k,_ in ok]; v=np.array([v for _,v in ok],float); al=np.arange(a,a+max(1,n)); tc=[gaussian_filter1d(np.interp(al,k_,median_filter(v[:,i],3,mode='nearest')),2,mode='nearest') for i in(0,1)]; _GEO[a]=(tc[0],tc[1],float(np.median(v[:,2])),float(np.median(v[:,3])))
+    G=_GEO[a]
+    if G is None: return None
+    i=min(max(0,f-a),len(G[0])-1); return G[0][i],G[1][i],G[2],G[3]
+ON=None                           # the presenter painted last, and the picture he was painted on
+def behind(d,box,paint):
+    """paints a text so that his head stays in front of it. Whatever was there before the text comes back inside the outline of the head: shade and light stay, only the letters disappear behind him"""
+    if ON is None or ON[0] is not d: return paint()
+    m=ON[1].headmask()
+    if m is None: return paint()
+    hm,(x0,y0,x1,y1)=m; x0,y0,x1,y1=max(x0,int(box[0])),max(y0,int(box[1])),min(x1,int(box[2])),min(y1,int(box[3]))
+    if x1-x0<2 or y1-y0<2 or not hm[y0:y1,x0:x1].any(): return paint()
+    old=d[y0:y1,x0:x1].copy(); paint(); a=cv2.merge([hm[y0:y1,x0:x1]]*3); new=d[y0:y1,x0:x1]
+    d[y0:y1,x0:x1]=cv2.add(cv2.multiply(old,a,scale=1/255.),cv2.multiply(new,255-a,scale=1/255.))
 class Face:
     """one frame: .fg .mm and the painted background"""
     def __init__(s,d,f,z=1.15,fy=.46,look='cool',px=0,bx=None,bz=None,mix=None,bgfx=None,dim=1.,pix=0,ky=0):
         z=z*1.19; g=next((x for x in TL if x['f0']<=f<x['f0']+x['n']),TL[-1]); B_=BS(); im=B_.get(f); hh,ww=im.shape[:2]; fx,fyy=FACE[g['clip']]; k=W/ww*z
-        s.k=k; s.x0=fx*ww-540/k; s.x0=clamp(s.x0,0,ww-W/k) if not px else s.x0; s.y0=clamp(fyy*hh-fy*H/k,0,hh-H/k); ox,oy=-s.x0*k+px,-s.y0*k+ky
+        s.f=f; s.hm=None; s.k=k; s.x0=fx*ww-540/k; s.x0=clamp(s.x0,0,ww-W/k) if not px else s.x0; s.y0=clamp(fyy*hh-fy*H/k,0,hh-H/k); ox,oy=-s.x0*k+px,-s.y0*k+ky; s.ox,s.oy=ox,oy
         s.fg=cv2.warpAffine(im,np.float32([[k,0,ox],[0,k,oy]]),(W,H),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
         fi=min(f,B_.n-1); s.fine=B_.fine(fi); m=np.ascontiguousarray((B_.A if s.fine else B_.M)[fi]); k2=k if s.fine else k*ww/720
         s.mm=np.ascontiguousarray(cv2.LUT(cv2.warpAffine(m,np.float32([[k2,0,ox],[0,k2,oy]]),(W,H),flags=cv2.INTER_LINEAR),_ALUT if s.fine else _MLUT))
@@ -337,10 +394,8 @@ class Face:
         cv2.transform(s.fg,_SAT,dst=s.fg)                  # calmer skin against the cool room
         clean_edge(s.fg,s.mm)
         # room without the person (normalised blur), at quarter size
-        sw,sh=405,720; sm=cv2.resize(im,(sw,sh),interpolation=cv2.INTER_AREA).astype(np.float32); w_=1-cv2.dilate(cv2.resize(m,(sw,sh),interpolation=cv2.INTER_AREA),_K7).astype(np.float32)/255
-        num=cv2.GaussianBlur(sm*w_[...,None],(0,0),2.6); den=cv2.GaussianBlur(w_,(0,0),2.6)
-        s4=cv2.resize(sm*w_[...,None],(sw//5,sh//5),interpolation=cv2.INTER_AREA); w4=cv2.resize(w_,(sw//5,sh//5),interpolation=cv2.INTER_AREA); n2=cv2.resize(cv2.GaussianBlur(s4,(0,0),9),(sw,sh)); d2=cv2.resize(cv2.GaussianBlur(w4,(0,0),9),(sw,sh))
-        room=(num+.03*n2)/(den+.03*d2+1e-4)[...,None]
+        sw,sh=405,720; sm=cv2.resize(im,(sw,sh),interpolation=cv2.INTER_AREA).astype(np.float32); mr=cv2.resize(m,(sw,sh),interpolation=cv2.INTER_AREA); mr=np.maximum(mr,cv2.resize(np.array(B_.M[fi]),(sw,sh),interpolation=cv2.INTER_AREA)) if s.fine else mr; w_=1-cv2.dilate(mr,_K7).astype(np.float32)/255
+        room=fill_hole(sm,w_); room=cv2.GaussianBlur(room,(0,0),2.6)
         kb=(QW/sw)*(bz or (1+(z-1)*.72)); bx=(px*.45 if bx is None else bx); X0=fx*sw-135/kb; X0=clamp(X0,0,sw-QW/kb) ; Y0=clamp(fyy*sh-fy*QH/kb,0,sh-QH/kb)
         q=cv2.warpAffine(room,np.float32([[kb,0,-X0*kb+bx/4],[0,kb,-Y0*kb+ky*.4/4]]),(QW,QH),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT)
         if bgfx: q=bgfx(q)
@@ -348,11 +403,24 @@ class Face:
         else: mk,l2=mix; c=grade(q,look); c=c+(grade(q,l2)-c)*mk
         c=np.clip(c*dim,0,255); cv2.resize(c.astype(np.float32),(W,H),dst=_sf,interpolation=cv2.INTER_CUBIC); cv2.convertScaleAbs(_sf,dst=d); L.addc(d,NOISE,W*H*3)
         if pix: L.subc(d,PIX,W*H*3,int(pix*26))
+    def headmask(s):
+        """his head only (hair to collar, without hands and shoulders) as it stands in the picture, and its box"""
+        if s.hm is None:
+            g=head_geo(s.f); s.hm=()
+            if g:
+                k=s.k*BS().w/720; top,cx,hw,hh=g[0]*k+s.oy,g[1]*k+s.ox,g[2]*k,g[3]*k; x0,x1=int(clamp(cx-.74*hw,0,W)),int(clamp(cx+.74*hw,0,W)); y0,y1=int(clamp(top-.12*hw,0,H)),int(clamp(top+hh,0,H))
+                if x1>x0 and y1>y0:
+                    m=np.zeros((H,W),np.uint8); e=.12*hw; fade=np.clip((y1-np.arange(y0,y1))/max(1,e),0,1)[:,None]; m[y0:y1,x0:x1]=(s.mm[y0:y1,x0:x1]*fade).astype(np.uint8); s.hm=(m,(x0,y0,x1,y1))
+        return s.hm or None
     def person(s,d,outline=0.):
+        global ON
+        ON=(d,s)
         if outline>0:
             m=s.mm; e=cv2.subtract(cv2.dilate(m,_K9),m); e=cv2.GaussianBlur(e,(0,0),.9); L.fillm(d,np.ascontiguousarray(e),W*H,255,255,255,int(230*outline))
         L.matte(d,s.fg,s.mm,W*H)
     def solid(s,d,c,glow=1.):
+        global ON
+        ON=(d,s)
         g=cv2.GaussianBlur(cv2.resize(s.mm,(QW,QH),interpolation=cv2.INTER_AREA),(0,0),5); g=np.ascontiguousarray(cv2.resize(g,(W,H))); L.fillm(d,g,W*H,c[2],c[1],c[0],int(200*glow)); L.fillm(d,s.mm,W*H,c[2],c[1],c[0],256)
 _q=.86; _SAT=np.array([[_q+(1-_q)*.114,(1-_q)*.587,(1-_q)*.299],[(1-_q)*.114,_q+(1-_q)*.587,(1-_q)*.299],[(1-_q)*.114,(1-_q)*.587,_q+(1-_q)*.299]],np.float32)*np.array([[1.03],[1.0],[.975]],np.float32)
 _K7=cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(9,9)); _K9=cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(7,7))

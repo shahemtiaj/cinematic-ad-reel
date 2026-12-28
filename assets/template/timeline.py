@@ -1,10 +1,10 @@
 """Joins the scenes: transitions, fixed corner label, one function frame(f) -> 1080x1920 BGR."""
 from scenes import *
-import scenes as S
+import scenes as S,engine
 CUTS=S.CUTS; END=S.END or cfg.END or TL[-1]['f0']/FPS+TL[-1]['n']/FPS; NF=int(END*FPS)
 assert all(CUTS[i][0]<CUTS[i+1][0] for i in range(len(CUTS)-1)),'CUTS must be in time order'
 HUD=None
-def scene(i,t,f): d=np.empty((H,W,3),np.uint8); CUTS[i][1](d,t,f); return d
+def scene(i,t,f): engine.ON=None; d=np.empty((H,W,3),np.uint8); CUTS[i][1](d,t,f); return d
 def mode(i,t): return S.hud_mode(CUTS[i][1],t)
 def draw_hud(d,m):
     if m is not None: HUD.draw(d,m)

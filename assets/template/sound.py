@@ -36,7 +36,7 @@ b('light','light_701104.mp3',a=.22,b=1.05,fo=.35,fi=.1); b('air','air_327963.mp3
 b('boom','boom_269099.mp3',b=.62,fo=.45,hi=420); b('kick','kick_339437.mp3',fo=.1,hi=600); b('soft','soft_560156.mp3',b=1.2,fo=.95); b('imp','imp_430978.mp3',b=.9,fo=.7,hi=2500)
 b('dclick','dclick_534104.mp3',fo=.1); b('mouse','mouse_333575.mp3',fo=.08); b('shut','shut_170229.mp3',fo=.08); b('shut','shut_483382.mp3',fo=.1); b('shut','shut_391518.mp3',b=.5,fo=.2)
 b('spark','spark_880771.mp3',b=1.3,fo=.8,lo=600); b('shine','shine_879797.mp3',b=1.5,fo=.9); b('wrong','wrong_886124.mp3',fo=.1); b('wrong2','wrong2_650842.mp3',fo=.05,hi=5000)
-b('blip','blip_760370.mp3',b=.4); b('blip','blip_760369.mp3',b=.4); b('ok','ok_878254.mp3',b=.6,fo=.3); b('ok','ok_886119.mp3',b=.69,fo=.3); b('hiss','hiss_584129.mp3',a=.1,b=.95,fo=.45,fi=.12,lo=900); b('paper','paper_352914.mp3',a=.30,b=.85,fo=.25); b('tick','tick_886114.mp3',b=.12); b('panel','panel_878250.mp3',b=.33); b('click','click_872340.mp3',b=.2)
+b('fire','fire_347119.mp3',b=1.3,fo=.4); b('fire','fire_376657.mp3',b=1.4,fo=.4); b('sparkler','sparkler_649292.mp3',a=.9,b=2.4,fo=.5,fi=.1,lo=500); b('blip','blip_760370.mp3',b=.4); b('blip','blip_760369.mp3',b=.4); b('ok','ok_878254.mp3',b=.6,fo=.3); b('ok','ok_886119.mp3',b=.69,fo=.3); b('hiss','hiss_584129.mp3',a=.1,b=.95,fo=.45,fi=.12,lo=900); b('paper','paper_352914.mp3',a=.30,b=.85,fo=.25); b('tick','tick_886114.mp3',b=.12); b('panel','panel_878250.mp3',b=.33); b('click','click_872340.mp3',b=.2)
 _i={}
 def nx(k): _i[k]=_i.get(k,-1)+1; return B[k][_i[k]%len(B[k])]
 out=np.zeros((N+3*SR,2)); LOG=[]
@@ -96,6 +96,8 @@ def events():
         elif k=='shutter': put('shut',t+.02,-15); put('sw',t,-18)
         elif k=='swoosh': put('sw',t+.22,-13); put('deep',t+.25,-17); put('thud',t+.50,-17)
         elif k=='success': put('ok',t+.01,-17,start=True)
+        elif k=='fire': put('fire',t,-13+G,rng.uniform(-.3,.3))
+        elif k=='sparkler': put('sparkler',t,-19+G,start=True)
         elif k=='dust': put('hiss',t+.16,-17)
         elif k=='launch': put('deep2',t+.22,-12); put('light',t+.20,-17); put('hiss',t+.25,-22)
         else: raise SystemExit(f'unknown sound cue {k}')
