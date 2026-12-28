@@ -22,14 +22,15 @@ def C(key,fn):
 # ---------------------------------------------------------------- sound cues
 EV=[]                                                  # (kind, time, gain); kinds are listed in sound.py
 def ev(k,t,g=1.): EV.append((k,t,g))
-def cap(*a,snd=1.,**k):
-    """Cap with a pop on every word"""
+def cap(*a,snd=1.,tuck=True,**k):
+    """Cap with a pop on every word. The small upper line settles into a pocket of the big word by itself; tuck=False leaves it on its side"""
     c=Cap(*a,**k)
     if c.a: [ev('pop',h,.8*snd) for h in c.a.hits]
     if c.b:
         if c.b.mode=='char': ev('type',c.b.t0,snd*min(1,len(c.b.hits)/8)); ev('pop2',c.b.t0,.9*snd)
         else: [ev('pop2',h,snd) for h in c.b.hits]
     if c.c: [ev('pop',h,.7*snd) for h in c.c.hits]
+    if tuck and c.a and c.b and not c.b.box: c.a=pocket(c.b,c.a)
     return c
 def tx(*a,snd=1.,**k):
     """Tx with a pop on every word"""
@@ -149,7 +150,7 @@ def lockup(k,y,l1,l2,ta,tb,wd=984,gap=34,style='fs'):
 _KE={}
 def lmask(z):
     """the letters of a line exactly where they are painted, on an empty frame"""
-    F_=font(getattr(z,'fam','S'),z.size); im=Image.new('L',(W,H+800),0); F_.text(im,(z.x,z.y+400),z.t); return np.asarray(im)>90
+    F_=font(z.f,z.size); im=Image.new('L',(W,H+800),0); F_.text(im,(z.x,z.y+400),z.t); return np.asarray(im)>90
 def _lines(z): return [x for x in((z.a,z.b,z.c) if isinstance(z,Cap) else (z,)) if x]
 def bmask(z):
     m=lmask(_lines(z)[0])
@@ -163,10 +164,30 @@ def near(fix,mov,gap,below):
     m=cv2.dilate(bmask(fix).astype(np.uint8),_KE[gap])>0; n=bmask(mov); ys=np.where(n.any(1))[0]; a=ys[0]; n=n[a:ys[-1]+1]; k=len(n); my=np.where(m.any(1))[0]; st=-1 if below else 1; y=my[-1]+2 if below else my[0]-2-k
     while 0<=y+st and y+st+k<=len(m) and not (m[y+st:y+st+k]&n).any(): y+=st
     return mov.shift(y-a)
+def pocket(b,a,smin=None,zone=None,gap=14):
+    """Drops the small line a into the empty pocket between the tall strokes of the big line b (ি ী ট ঠ জি র্ stand above the top bar, the space between them is free), as low as the letters allow.
+    It may shrink to smin (.62 of its size) to fit in. zone=(0,.5) keeps it over the left half of b, for two words in two pockets. Without a real pocket (flat top, capitals) it stays at its side of b, tucked close.
+    Returns the placed line; use the returned one."""
+    k=2*gap+1; B=cv2.dilate(lmask(b).astype(np.uint8),cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(k,k)))>0; top=np.where(B.any(0),B.argmax(0),10**6); wb=b.bb[2]-b.bb[0]; xa,xb=int(b.bb[0]+wb*(zone or (0,1))[0]),int(b.bb[0]+wb*(zone or (0,1))[1]); R=[]
+    def fall(sz):
+        q=Tx(a.t,a.f,sz,540,960,'c',a.style,'word',-9); m=lmask(q); xs=np.where(m.any(0))[0]; x0,n=xs[0],xs[-1]+1-xs[0]; m=m[:,x0:x0+n]; bot=np.where(m.any(0),len(m)-1-m[::-1].argmax(0),-10**6); return q,x0,n,bot
+    for sz in range(int(a.size),int(smin or a.size*.62)-1,-3):
+        q,x0,n,bot=fall(sz)
+        if xa+n>xb: continue
+        X=np.arange(xa,xb-n+1,3); dy=np.array([(top[x:x+n]-bot).min()-1 for x in X]); d=dy.max(); ok=X[dy>=d-2]; g=max(np.split(ok,np.where(np.diff(ok)>3)[0]+1),key=len); R.append((sz,q.bb[3]+d,q.x+g[len(g)//2]-x0,960+d))
+    if not R: return near(b,a,22,False)
+    low=max(r[1] for r in R); sz,_,x,y=next(r for r in R if r[1]>=low-12)
+    if zone is None:                                            # is it worth leaving its side?
+        near(b,a,22,False)
+        if low-a.bb[3]<max(14,.05*b.size): return a
+    return Tx(a.t,a.f,sz,x,y,'l',a.style,a.mode,[u[1] for u in a.units],tout=a.tout)
+def pockets(b,words):
+    """several small words over one big line, each in a pocket of its own: pockets(big,[('৫টা',t1,(0,.46)),('সিনেমাটিক',t2,(.5,1))]) -> list of lines. zone = the part of the big line it belongs to"""
+    return [pocket(b,tx(w_,'T',118,540,b.y,'c','w','word',t_),zone=z,smin=70) for w_,t_,z in words]
 def tight(c,gap=22):
-    """cap() with its small lines moved to the letters they stand next to"""
+    """cap() with its small lines moved to the letters they stand next to, the upper one down into a pocket of the big word"""
     if c.b and not c.b.box:
-        if c.a: near(c.b,c.a,gap,False)
+        if c.a: c.a=pocket(c.b,c.a)
         if c.c: near(c.b,c.c,gap,True)
     return c
 def snug(items,bottom=None,top=None,gap=24):
