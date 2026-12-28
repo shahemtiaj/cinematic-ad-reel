@@ -37,10 +37,17 @@ def tx(*a,snd=1.,**k):
     if c.mode=='char': ev('type',c.t0,snd*min(1,len(c.hits)/8)); ev('pop2',c.t0,.9*snd)
     else: [ev('pop' if c.style in('ink','w','wp') else 'pop2',h,.85*snd) for h in c.hits]
     return c
+# ---------------------------------------------------------------- safe zone: everything readable stays inside cfg.SAFE, in every scene
+TOP=cfg.SAFE[1]+17; BOT=cfg.SAFE[3]-12; SX0,SX1=cfg.SAFE[0],cfg.SAFE[2]          # first and last usable height, left and right edge
+def base(d,items,op=.92,**k):
+    """dark band behind a caption block over footage. Follows the measured top of the text; the picture stays visible above and, dimmed, below"""
+    veil(d,min(z.ink()[0] for z in items),op,**k)
 # ---------------------------------------------------------------- footage, photos, logos
 PH=lambda n:C('ph_'+n,lambda:Photo(n))
 CL=lambda n,off=4:C('cl_'+n,lambda:Clip(n,off))
-def foot(d,n,f,f0,t,a,b,z0=1.0,z1=1.07,off=4,**k): CL(n,off).draw(d,f-f0,lerp(z0,z1,ramp(t,a,b)),**k)      # footage with a slow push from second a to b
+def foot(d,n,f,f0,t,a,b,z0=1.0,z1=1.07,off=4,dx=0,dy=0):
+    """footage with a slow push from second a to b. dx, dy move the subject (dy=-120: up, clear of a caption); the zoom grows by itself so no edge shows"""
+    c=max(1,(1+2*max(abs(dx)/1080,abs(dy)/1920))/min(z0,z1)); CL(n,off).draw(d,f-f0,c*lerp(z0,z1,ramp(t,a,b)),dx=dx,dy=dy)
 def lgo(n,h): return C(('lg',n,h),lambda:load(cfg.LOGOS+'/'+n+'.png',h=h))                              # official tool logo at a height
 def pop(sp,d,x,y,t,t0,op=1.):
     """logo or picture that pops in"""
@@ -73,7 +80,14 @@ def relight(d,t,f,z,fy=.47,px=0,before='raw',after='cool'):
         g=cv2.GaussianBlur(a,(0,0),12); lay=np.clip(a[...,None].astype(np.float32)*np.array((250,250,250))/255+g[...,None]*2.4*np.array((255,190,140))/255,0,255).astype(np.uint8); L.screen(d,np.ascontiguousarray(cv2.resize(lay,(W,H))),W*H*3)
     C('bolt_cue',lambda:ev('bolt',0.))
     return F
-# ---------------------------------------------------------------- the presenter in special ways
+# ---------------------------------------------------------------- the presenter
+def face(d,t,lab,z0,z1,fy=.47,look='cool',px=0,pix=0,top=.6,bot=0,behind=None):
+    """plain presenter shot: slow push over his whole segment, shade for a caption at the top. behind=lambda F: ... paints between room and person"""
+    a=seg(lab)/FPS; b=lastf(lab)/FPS; f=min(F_(t),lastf(lab)); F=Face(d,f,lerp(z0,z1,ramp(t,a,b)),fy,look,px=px,pix=pix)
+    if behind: behind(F)
+    F.person(d); shade(d,top=top,th=.38)
+    if bot: shade(d,bot=bot,bh=.42)
+    return F
 def sil(F,d,t,t0,c=OR):
     """silhouette strobe: for ten frames the cut-out flickers to a solid brand colour. True while solid."""
     k=int(round((t-t0)*30))
@@ -81,14 +95,13 @@ def sil(F,d,t,t0,c=OR):
 def drop(d,F):
     """soft contact shadow of the presenter on a flat poster"""
     g=cv2.GaussianBlur(cv2.resize(F.mm,(QW,QH),interpolation=cv2.INTER_AREA),(0,0),7); g=cv2.warpAffine(g,np.float32([[1,0,0],[0,1,5]]),(QW,QH)); L.fillm(d,np.ascontiguousarray(cv2.resize(g,(W,H))),W*H,0,26,110,62)
-_K3=cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(5,5)); _CUT=np.clip((np.arange(256)-70)*1.45,0,255).astype(np.uint8)
 def pface(d,f,z,top,lab,dy=0,skip=44):
-    """presenter with his hair line at y=top and his head centred on x=540 (medians over the segment, so he never jitters)"""
+    """presenter with his hair line at y=top and his head centred on x=540 (medians over the segment, so he never jitters). z grows by itself when the footage would end above the bottom of the frame"""
     def med():
         B_=BS(); a=seg(lab); b=lastf(lab)+1; T_=[];X=[]
         for i in range(min(a+skip,b-2),b,6): m=B_.M[i]>128; q=int(np.argmax(m.sum(1)>24)); c=m[q+60:q+200].sum(0); T_.append(q); X.append((np.arange(720)*c).sum()/max(1,c.sum()))
         im=B_.get(a); return float(np.median(X))*im.shape[1]/720,float(np.median(T_))*im.shape[1]/720,im.shape[1],im.shape[0]
-    hx,ty,ww,hh=C(('med',lab),med); fx,fy=FACE[SEG_[lab]['clip']]; k=W/ww*z*1.19; y0=clamp(fy*hh-.6*H/k,0,hh-H/k); x0=fx*ww-540/k; F=Face(d,f,z,.60,'cool',px=540-(hx-x0)*k or .01,ky=top-(ty-y0)*k+dy); F.mm=np.ascontiguousarray(cv2.LUT(cv2.GaussianBlur(cv2.erode(F.mm,_K3),(0,0),.8),_CUT)); return F
+    hx,ty,ww,hh=C(('med',lab),med); z=max(z,(H+6-top)/(hh-ty)*ww/W/1.19); fx,fy=FACE[SEG_[lab]['clip']]; k=W/ww*z*1.19; y0=clamp(fy*hh-.6*H/k,0,hh-H/k); x0=fx*ww-540/k; F=Face(d,f,z,.60,'cool',px=540-(hx-x0)*k or .01,ky=top-(ty-y0)*k+dy); return F
 def heads(lab):
     """head centre and hair line of the presenter for every frame of a segment, smoothed (matte pixels, 720 wide)"""
     def mk():
@@ -162,9 +175,10 @@ def sub_sel(d,t,k,txt,t0,cx,y,wd=None,size=64,s0=.28,sd=.34):
     A=C(k,lambda:(Tx(txt,'S',size,cx,y,'c','ink','word',[t0+.07*i for i in range(6)],maxw=wd),Tx(txt,'S',size,cx,y,'c','wh','word',-9,maxw=wd),ev('swipe',t0+s0,.8),[ev('pop',t0+.07*i,.6) for i in range(len(txt.split(' ')))])); T_=A[0]; x0,x1=int(T_.bb[0]-22),int(T_.bb[2]+22); y0,y1=int(y-T_.size*.84),int(y+T_.size*.34); q=eio(ramp(t,t0+s0,t0+s0+sd)); T_.draw(d,t)
     if q>0: xe=int(lerp(x0,x1,q)); d[y0:y1,x0:xe]=BR; b=d.copy(); A[1].draw(b,9); d[y0:y1,x0:xe]=b[y0:y1,x0:xe]
 # ---------------------------------------------------------------- lists and grids that stay typographic
-def topic_list(d,t,key,rows,y0=226,rh=236,lm=76,lp=34,snd=True):
-    """rows: (text, logo name or None, time). One size for all rows, side margins, hairlines, a brand bar only on the row being spoken."""
-    sz=C((key,'sz'),lambda:min(fit(n,'S',W-2*(lm+lp)-(130 if l else 0),300) for n,l,_ in rows))
+def topic_list(d,t,key,rows,y0=None,rh=None,lm=76,lp=34,snd=True,top=None):
+    """rows: (text, logo name or None, time). One size for all rows, side margins, hairlines, a brand bar only on the row being spoken. Fills the safe zone from top to bottom unless y0 and rh are given."""
+    y0=TOP if y0 is None else y0; rh=rh or min(236,(BOT+4-y0)//len(rows)); top=top or rh*.9
+    sz=C((key,'sz'),lambda:min(fit(n,'S',W-2*(lm+lp)-(130 if l else 0),int(top)) for n,l,_ in rows))
     B=C(key,lambda:[(Tx(n,'S',sz,lm+lp,y0+rh*i+rh//2+int(sz*.337),'l','wh','word',[t0+.09*j for j in range(len(n.split(' ')))]),t0,l,snd and ev('swipe',t0-.02,1),snd and [ev('pop2',t0+.09*j,.9) for j in range(len(n.split(' ')))]) for i,(n,l,t0) in enumerate(rows)])
     for i,b in enumerate(B):
         t0=b[1]-.05; q=eo((t-t0)/.24,4)
@@ -172,7 +186,7 @@ def topic_list(d,t,key,rows,y0=226,rh=236,lm=76,lp=34,snd=True):
         y=y0+rh*i; nx=B[i+1][1]-.05 if i+1<len(B) else 99; o=eio(ramp(t,nx,nx+.22)); xa,xb=int(lerp(lm,W-lm,o)),int(lerp(lm,W-lm,q))
         if xb>xa: d[y:y+rh,xa:xb]=BR
         d[y+rh-2:y+rh+1,lm:int(lerp(lm,W-lm,q))]=(150,148,150); b[0].draw(d,t)
-        if b[2]: pop(lgo_fit(b[2],104),d,W-lm-lp-52,y+rh//2,t,b[1]+.12)
+        if b[2]: pop(lgo_fit(b[2],int(min(104,rh*.6))),d,W-lm-lp-52,y+rh//2,t,b[1]+.12)
 def lgo_fit(n,box):
     """logo scaled to fit a box (width,height) or a square"""
     bw,bh=box if isinstance(box,tuple) else (box,box)
@@ -184,6 +198,30 @@ def logo_grid(d,t,key,items,t0,y0=622,cols=3,cell=(320,310),x0=60,box=(190,136),
     for i in range(cols+1): cv2.line(d,(x0+i*cw,y0),(x0+i*cw,y0+int(nr*ch*g)),col,2)
     for i in range(nr+1): cv2.line(d,(x0,y0+i*ch),(x0+int(cols*cw*g),y0+i*ch),col,2)
     for i,(n,l) in enumerate(items): cx=x0+cw//2+(i%cols)*cw; cy=y0+(i//cols)*ch; ti=t0+.10+i*.05; pop(lgo_fit(l,box),d,cx,cy+134,t,ti); C((key,i),lambda:Tx(n,'S',62,cx,cy+272,'c','ink','word',ti+.06,maxw=cw-40)).draw(d,t)
+def cells(d,t,key,rows,y0,y1,t0,cw=None,col=(196,199,203)):
+    """short names in cells of one size, for example certificates. rows: [[(text,time),...],...]; a shorter row is centred under the longer one (3 above, 2 below).
+    The cell being spoken is filled with the brand colour. Use on stage(). t0: when the lines draw themselves"""
+    nc=max(map(len,rows)); cw=cw or int((SX1-SX0-2)//nc); ch=int((y1-y0)//len(rows)); g=eo(ramp(t,t0,t0+.4)); L_=[(n,ti,540-len(r)*cw//2+i*cw,y0+j*ch) for j,r in enumerate(rows) for i,(n,ti) in enumerate(r)]; T_=[x[1] for x in L_]
+    sz=C((key,'sz'),lambda:min(fit(n,'S',cw-70,int(ch*1.02)) for n,_,_,_ in L_)); C((key,'ev'),lambda:[(ev('swipe',a-.03,.9),ev('pop2',a,.9)) for a in T_])
+    for i,(n,a,x,y) in enumerate(L_):
+        q=eo((t-a+.03)/.22,4); nx=T_[i+1]-.03 if i+1<len(T_) else 99; o=eio(ramp(t,nx,nx+.20)); xa,xb=int(lerp(x,x+cw,o)),int(lerp(x,x+cw,q))
+        if q>0 and xb>xa: d[y:y+ch,xa:xb]=BR
+        S_=C((key,i),lambda:[(lambda z:z.shift(y+ch/2-sum(z.ink())/2))(Tx(n,'S',sz,x+cw//2,0,'c',c,'word',b)) for c,b in(('wh',a),('ink',-9))])
+        if q<=0: S_[1].draw(d,t,op=.17*ramp(t,t0+.18+.04*i,t0+.38+.04*i))
+        elif o<=0: S_[0].draw(d,t)
+        else: S_[1].draw(d,t); (o<1 and S_[0].draw(d,t,op=1-o))
+    for _,_,x,y in L_:
+        for a,b in(((x,y),(x+cw,y)),((x,y+ch),(x+cw,y+ch)),((x,y),(x,y+ch)),((x+cw,y),(x+cw,y+ch))): cv2.line(d,a,(int(lerp(a[0],b[0],g)),int(lerp(a[1],b[1],g))),col,2)
+def buildup(k,lines,strip,y=None,gap=26,pad=28):
+    """a product name that grows line by line on its spoken words, over changing footage: lines=[(text,times,style,maxsize,maxwidth),...], strip=(text,times) sits below on a brand bar.
+    Returns draw(d,t). Shade the top yourself: shade(d,top=.93,th=.6)"""
+    def mk():
+        q=settle_top([tx(a,'S',s,540,0,'c',st,'word',ts,maxw=mw) for a,ts,st,s,mw in lines],y or TOP+4,gap); y0=q[-1].ink()[1]+gap+8; l=tx(strip[0],'S',fit(strip[0],'S',SX1-SX0-80,150),540,0,'c','wh','word',strip[1]); l.shift(y0+pad-l.ink()[0]); ev('swipe',l.t0-.04,1); return q,l,(y0,l.ink()[1]+pad)
+    q,l,(y0,y1)=C(k,mk)
+    def draw(d,t):
+        [x.draw(d,t) for x in q]; e=eio(ramp(t,l.t0-.08,l.t0+.20))
+        if e>0: d[y0:y1,SX0+10:SX0+10+int((SX1-SX0-20)*e)]=BR; l.draw(d,t)
+    return draw
 def typed(d,t,key,txt,t0,dur,x,y,size,f='T',style='ink',cursor=True):
     """text typed letter by letter (whole Bangla clusters) with a brand cursor"""
     cl=regex.findall(r'\X',txt); n=int(clamp((t-t0)/dur)*len(cl)); s=''.join(cl[:n]); C((key,'c'),lambda:ev('typing',t0-.02,1))

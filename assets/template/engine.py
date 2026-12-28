@@ -69,12 +69,12 @@ def shadow_of(sp,blur=26,col=(150,60,15),op=.34,squash=None):
 FN={'S':cfg.FONT_S,'T':cfg.FONT_T}
 LAT=cfg.FONT_LATIN
 def _lk(p):
-    """size of the Latin capitals next to a Bangla face, from the measured height of its top bar (tuned by eye on Shadhinata: bar .622 of the size, Latin .965)"""
-    im=Image.new('L',(1600,2000)); ImageDraw.Draw(im).text((300,1300),'ম',font=ImageFont.truetype(p,1000,layout_engine=ImageFont.Layout.RAQM),fill=255,anchor='ls'); r=(np.array(im)>128).sum(1); return round(.965*(1300-int(np.where(r>r.max()*.8)[0][0]))/622,3)
+    """size of the Latin capitals next to a Bangla face, from the measured height of its top bar (tuned by eye: bar .622 of the size, Latin .965). A Latin face other than Bebas Neue is brought to the same capital height"""
+    im=Image.new('L',(1600,2000)); ImageDraw.Draw(im).text((300,1300),'ম',font=ImageFont.truetype(p,1000,layout_engine=ImageFont.Layout.RAQM),fill=255,anchor='ls'); r=(np.array(im)>128).sum(1); b=ImageFont.truetype(LAT,1000,layout_engine=ImageFont.Layout.RAQM).getbbox('H',anchor='ls'); return round(.965*(1300-int(np.where(r>r.max()*.8)[0][0]))/622*(1 if abs(b[3]-b[1]-700)<4 else 700/(b[3]-b[1])),3)
 LKS={k:cfg.LATIN_SCALE or _lk(p) for k,p in FN.items()}; LK=LKS['S']
 _run=regex.compile(r"[A-Za-z0-9](?:[A-Za-z0-9 .,/&+:'%()!?\-]*[A-Za-z0-9.!?)%+])?")
 class Mix:
-    """Bangla in its own face, every Latin run in Bebas Neue capitals"""
+    """Bangla in its own face, every Latin run in capitals of the Latin face (Bebas Neue)"""
     def __init__(s,f,sz):
         s.b=ImageFont.truetype(FN[f],sz,layout_engine=ImageFont.Layout.RAQM); s.l=ImageFont.truetype(LAT,max(4,round(sz*LKS[f])),layout_engine=ImageFont.Layout.RAQM); s.tr=sz*.006; s.c={}
     def runs(s,t):
@@ -179,9 +179,10 @@ class Tx:
             w_=int(F_.getlength(txt))+2*pad+4; im=Image.new('L',(w_,Hh),0); F_.text(im,(pad+x0%1,asc),txt); m=np.asarray(im)
             xs=np.where(m.max(0)>0)[0]; ys=np.where(m.max(1)>0)[0]
             if len(xs)==0: return None
+            r_=(m>90).sum(1); y_=np.where(r_>r_.max()*.17)[0]      # rows that carry the body of the letters, without single tails, dots and signs
             a0,a1,b0,b1=ys[0],ys[-1]+1,xs[0],xs[-1]+1; M=cv2.copyMakeBorder(m[a0:a1,b0:b1],gl,gl,gl,gl,cv2.BORDER_CONSTANT,value=0)
             gx=np.clip(np.arange(b0+int(x0)-gl,b1+int(x0)+gl),0,G.shape[1]-1); gy=np.clip(np.arange(a0-gl,a1+gl),0,Hh-1)
-            o=Sprite(styled(M,G[gy][:,gx],size,style)); o.ox=b0-gl+int(x0)-pad; o.oy=a0-gl-asc; o.ink=(b0+int(x0)-pad,a0-asc,b1+int(x0)-pad,a1-asc); return o
+            o=Sprite(styled(M,G[gy][:,gx],size,style)); o.ox=b0-gl+int(x0)-pad; o.oy=a0-gl-asc; o.ink=(b0+int(x0)-pad,a0-asc,b1+int(x0)-pad,a1-asc); o.body=(y_[0]-asc,y_[-1]+1-asc); return o
         s.full=mk(t,0); times=[times] if not isinstance(times,(list,tuple)) else list(times); s.units=[]; pos=k=0
         if mode=='word':
             for i,w_ in enumerate(t.split(' ')):
@@ -195,7 +196,13 @@ class Tx:
                     if sp: s.units.append((sp,times[0]+k*stag,k)); k+=1
                 pos+=len(c)
         s.t0=s.units[0][1]; s.tset=s.units[-1][1]+(.30 if mode!='word' else .42); s.hits=[u[1] for u in s.units]
-        x0,y0,x1,y1=s.full.ink; s.bb=(s.x+x0,y+y0,s.x+x1,y+y1); s.lat=islat(t); s.top=y-(.775 if s.lat else .74)*size; s.bot=y+(.095 if s.lat else .17)*size; s.boxt=s.t0-.03 if boxt is None else boxt
+        x0,y0,x1,y1=s.full.ink; s.bb=(s.x+x0,y+y0,s.x+x1,y+y1); s.lat=islat(t); s.top=y-(.775 if s.lat else .74)*size; s.bot=y+(.095 if s.lat else .17)*size; s.boxt=s.t0-.03 if boxt is None else boxt; s.body=(y+s.full.body[0],y+s.full.body[1])
+    def shift(s,dy):
+        dy=int(round(dy)); s.y+=dy; s.bb=(s.bb[0],s.bb[1]+dy,s.bb[2],s.bb[3]+dy); s.top+=dy; s.bot+=dy; s.body=(s.body[0]+dy,s.body[1]+dy); return s
+    def ink(s):
+        """top and bottom of what is really painted, dashed box included"""
+        if not s.box: return s.bb[1],s.bb[3]
+        p=BOXPAD+BOXTH; q=14+BOXTH; return min(s.body[0]-p,s.bb[1]-q),max(s.body[1]+p,s.bb[3]+q)      # optically centred: equal air above and below the body, tails stay inside
     def draw(s,d,t,dx=0,dy=0,op=1.):
         if t<min(s.t0,s.boxt): return
         o=1.;bl=0;ey=0
@@ -204,7 +211,7 @@ class Tx:
             if q>=1: return
             o=1-q; bl=q*s.size*.09; ey=-ei(q,2)*14
         o*=op
-        if s.box: dash(d,s.bb[0]-s.size*.10+dx,s.top+dy+ey,s.bb[2]+s.size*.10+dx,s.bot+dy+ey,clamp((t-s.boxt)/.42),o*.9,STY[s.style][1] or (255,255,255))
+        if s.box: p=BOXPAD+BOXTH; ya_,yb_=s.ink(); dash(d,s.bb[0]-p+dx,ya_+dy+ey,s.bb[2]+p+dx,yb_+dy+ey,clamp((t-s.boxt)/.42),o,STY[s.style][1] or (255,255,255))     # the same distance from the letters on all four sides
         if t>=s.tset: return s.full.put(d,s.x+s.full.ox+dx,s.y+s.full.oy+dy+ey,o,bl)
         for sp,tm,i in s.units:
             if t<tm: continue
@@ -215,28 +222,28 @@ class Tx:
                 q=(t-tm)/.24; k=(.22+.78*back(q,1.3)) if q<1 else 1
                 sp.draw(d,s.x+sp.ox+dx+sp.w/2,s.y+dy+ey-(1-k)*s.size*.06,k,0,o*clamp(q*3),ax=.5,ay=(-sp.oy-.30*s.size*(1-k))/sp.h,blur=max(bl,(1-clamp(q*1.4))*s.size*.045))
 _dash={}
+BOXPAD,BOXTH,BOXARM=26,3,30          # letters to line, line thickness, length of the solid corner pieces
+def _sides(n):
+    """dashes between two corner pieces: whole dashes only, equal gaps, so a side never ends in a stump"""
+    r=n-2*BOXARM; g=11; k=max(1,round((r-g)/27)); l=(r-(k+1)*g)/k; return [(BOXARM+g+i*(l+g),BOXARM+g+i*(l+g)+l) for i in range(k)]
 def dash(d,x0,y0,x1,y1,q,op,col):
-    """dashed selection box that draws itself"""
-    x0,y0,x1,y1=map(int,(x0,y0,x1,y1)); key=(x1-x0,y1-y0,col); w,h=x1-x0,y1-y0; n=24; qi=int(round(clamp(q)*n))
+    """dashed selection box. Four solid corners first, then the dashes run from the corners to the middle of each side"""
+    x0,y0,x1,y1=[int(round(v)) for v in(x0,y0,x1,y1)]; w,h=x1-x0,y1-y0; key=(w,h,col); n=20; qi=int(round(clamp(q)*n))
     if qi<=0: return
     if (key,qi) not in _dash:
-        im=np.zeros((h+16,w+16),np.uint8); P=2*(w+h); stop=P*qi/n; on,off=13,8; p=0
-        def pt(u):
-            u%=P
-            if u<w: return (8+w-u,8+h)
-            u-=w
-            if u<h: return (8,8+h-u)
-            u-=h
-            if u<w: return (8+u,8)
-            return (8+w,8+u-w)
-        while p<stop:
-            a,b=pt(p),pt(min(p+on,stop)-.01)
-            if a[0]==b[0] or a[1]==b[1]: cv2.line(im,(int(a[0]),int(a[1])),(int(b[0]),int(b[1])),255,2)
-            p+=on+off
-        g=cv2.GaussianBlur(im,(0,0),2.4).astype(np.float32); c=np.array(col,np.float32)*.35+255*.65; o=np.zeros((*im.shape,4),np.float32); al=np.clip(im.astype(np.float32)*.88+g*.5,0,255)
+        P=14; u=qi/n; im=np.zeros((h+2*P,w+2*P),np.uint8); T=BOXTH; arm=int(round(BOXARM*eo(u/.35))); v=clamp((u-.25)/.75)
+        R=lambda xa,ya,xb,yb: im.__setitem__((slice(P+ya,P+yb),slice(P+xa,P+xb)),255)
+        for cx in(0,1):
+            for cy in(0,1): R(*((0,arm) if not cx else (w-arm,w))[:1],(0,h-T)[cy],((arm,w)[cx]),(T,h)[cy]); R((0,w-T)[cx],(0,h-arm)[cy],(T,w)[cx],(arm,h)[cy])
+        for L_,hor in((w,1),(h,0)):
+            for a,b in _sides(L_):
+                if min(a,L_-b)>v*L_/2: continue
+                a,b=int(round(a)),int(round(b))
+                for o_ in(0,(h if hor else w)-T): R(a,o_,b,o_+T) if hor else R(o_,a,o_+T,b)
+        g=cv2.GaussianBlur(im,(0,0),3.2).astype(np.float32); c=np.array(col,np.float32)*.42+255*.58; o=np.zeros((*im.shape,4),np.float32); al=np.clip(im.astype(np.float32)*.96+g*.45,0,255)
         for k in range(3): o[...,k]=al/255*c[2-k]
-        o[...,3]=al; _dash[(key,qi)]=Sprite(o.astype(np.uint8))
-    _dash[(key,qi)].put(d,x0-8,y0-8,op)
+        o[...,3]=al; _dash[(key,qi)]=(Sprite(o.astype(np.uint8)),P)
+    sp,P=_dash[(key,qi)]; sp.put(d,x0-P,y0-P,op)
 class Cap:
     """small line tucked onto a big gradient line (the references' caption)"""
     def __init__(s,a,b,ta,tb,y,big=168,light=False,maxw=880,side='r',mode='char',stag=.05,box=None,tout=None,c=None,tc=0,cx=540,k=.53,gap=.70,small=None):
@@ -246,10 +253,25 @@ class Cap:
         s.a=Tx(a,'T',sz,x,y-B.size*gap-sz*(.32 if B.lat else .20),{'r':'r','l':'l','c':'c'}[side],'ink' if light else 'w','word',ta,tout=tout) if a else None
         cs=int(sz*.92) if c else 0; wide=c and tw(c,'T',cs)>B.bb[2]-B.bb[0]
         s.c=Tx(c,'T',cs,cx if wide else B.bb[2]-4,y+B.size*(.085 if B.lat else .17)+sz*.92,'c' if wide else 'r','ink' if light else 'w','word',tc,tout=tout,maxw=940) if c else None
+        if s.b:                                   # measured, so the small line always sits equally close to the big one
+            T_,B_=s.b.ink()
+            if s.a: s.a.shift(T_-(12 if s.b.box else 16)-s.a.bb[3])
+            if s.c: s.c.shift(B_+(16 if s.b.box else 20)-s.c.bb[1])
+    def ink(s): q=[z.ink() for z in(s.a,s.b,s.c) if z]; return min(a for a,_ in q),max(b for _,b in q)
+    def shift(s,dy): [z.shift(dy) for z in(s.a,s.b,s.c) if z]; return s
+    def top(s,y): return s.shift(y-s.ink()[0])
     def draw(s,d,t,**k):
         for z in(s.b,s.a,s.c):
             if z: z.draw(d,t,**k)
     def hits(s): return [h for z in(s.a,s.b,s.c) if z for h in z.hits]
+def settle(items,bottom=1238,gap=24):
+    """stack lines upwards from a bottom edge with one exact gap between the letters. Everything readable has to end inside the safe zone."""
+    for z in reversed(items): z.shift(bottom-z.ink()[1]); bottom=z.ink()[0]-gap
+    return items
+def settle_top(items,top=284,gap=24):
+    """the same from a top edge downwards"""
+    for z in items: z.shift(top-z.ink()[0]); top=z.ink()[1]+gap
+    return items
 # ---------- light stage: off-white with a fine grid
 _g=np.random.default_rng(4); _yb,_xb=np.mgrid[0:760,0:520].astype(np.float32)
 def _stage():
@@ -264,7 +286,12 @@ PIX=np.zeros((H,W,3),np.uint8); PIX[::6]=255; PIX[:,::6]=255
 from tl import TL
 class Base:
     """presenter footage (work/base.mp4) and its cut-out (work/matte.u8, one 720x1280 byte mask per frame)"""
-    def __init__(s): s.v=cv2.VideoCapture(cfg.WORK+'/base.mp4'); s.i=-1; s.n=int(s.v.get(7)); s.M=np.memmap(cfg.WORK+'/matte.u8',np.uint8,'r',shape=(s.n,1280,720)); s.c={}
+    def __init__(s):
+        s.v=cv2.VideoCapture(cfg.WORK+'/base.mp4'); s.i=-1; s.n=int(s.v.get(7)); s.w,s.h=int(s.v.get(3)),int(s.v.get(4)); s.c={}
+        s.M=np.memmap(cfg.WORK+'/matte.u8',np.uint8,'r',shape=(s.n,1280,720))                  # small mask (prep/4_matte.py): measures the head, and is a rough cut-out while scenes are built
+        a=cfg.WORK+'/alpha.u8'; ok=os.path.exists(a) and os.path.getsize(a)==s.n*s.w*s.h
+        s.A=np.memmap(a,np.uint8,'r',shape=(s.n,s.h,s.w)) if ok else None; s.D=np.memmap(cfg.WORK+'/alpha_done.u8',np.uint8,'r',shape=(s.n,)) if ok else None      # the real cut-out at full size (prep/6_cutout.py)
+    def fine(s,f): return s.A is not None and s.D[f]==2
     def get(s,i):
         i=min(max(i,0),s.n-1)
         if i in s.c: return s.c[i]
@@ -291,16 +318,24 @@ def grade(b,g):
     elif g=='night': c=y*np.array([.62,.50,.44],np.float32)*.42
     elif g=='warm': c=y*np.array([.12,.34,.95],np.float32)*.75+b*.10
     return np.clip(c*VIG,0,255)
+_ALUT=np.clip((np.arange(256)-10)*1.065,0,255).astype(np.uint8)
+def clean_edge(fg,mm):
+    """takes the old background out of half-transparent edge pixels: their colour is rebuilt from the solid person right next to them"""
+    a=cv2.resize(mm,(W//2,H//2),interpolation=cv2.INTER_AREA).astype(np.float32)/255; I_=cv2.resize(fg,(W//2,H//2),interpolation=cv2.INTER_AREA).astype(np.float32)
+    def est(w,r1,r2):
+        x=I_*w[...,None]; n1,d1=cv2.blur(x,(r1,r1)),cv2.blur(w,(r1,r1)); n2,d2=cv2.blur(x,(r2,r2)),cv2.blur(w,(r2,r2)); return (n1+.02*n2)/(d1+.02*d2+1e-5)[...,None]
+    Fg=est(np.clip((a-.93)/.07,0,1),13,61); Bg=est(np.clip((.06-a)/.06,0,1),13,61); y,x=np.nonzero((mm>0)&(mm<250)); al=mm[y,x].astype(np.float32)[:,None]/255; F_=Fg[y>>1,x>>1]; fg[y,x]=np.clip(F_+al*(fg[y,x]-al*F_-(1-al)*Bg[y>>1,x>>1]),0,255).astype(np.uint8)
 class Face:
     """one frame: .fg .mm and the painted background"""
     def __init__(s,d,f,z=1.15,fy=.46,look='cool',px=0,bx=None,bz=None,mix=None,bgfx=None,dim=1.,pix=0,ky=0):
         z=z*1.19; g=next((x for x in TL if x['f0']<=f<x['f0']+x['n']),TL[-1]); B_=BS(); im=B_.get(f); hh,ww=im.shape[:2]; fx,fyy=FACE[g['clip']]; k=W/ww*z
         s.k=k; s.x0=fx*ww-540/k; s.x0=clamp(s.x0,0,ww-W/k) if not px else s.x0; s.y0=clamp(fyy*hh-fy*H/k,0,hh-H/k); ox,oy=-s.x0*k+px,-s.y0*k+ky
         s.fg=cv2.warpAffine(im,np.float32([[k,0,ox],[0,k,oy]]),(W,H),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
-        m=np.ascontiguousarray(B_.M[min(f,B_.n-1)]); k2=ww/720; s.mm=cv2.warpAffine(m,np.float32([[k*k2,0,ox],[0,k*k2,oy]]),(W,H),flags=cv2.INTER_LINEAR); s.mm=np.ascontiguousarray(cv2.LUT(s.mm,_MLUT))
+        fi=min(f,B_.n-1); s.fine=B_.fine(fi); m=np.ascontiguousarray((B_.A if s.fine else B_.M)[fi]); k2=k if s.fine else k*ww/720
+        s.mm=np.ascontiguousarray(cv2.LUT(cv2.warpAffine(m,np.float32([[k2,0,ox],[0,k2,oy]]),(W,H),flags=cv2.INTER_LINEAR),_ALUT if s.fine else _MLUT))
         s.cx=fx*ww*k+ox; s.cy=fyy*hh*k+oy
         cv2.transform(s.fg,_SAT,dst=s.fg)                  # calmer skin against the cool room
-        e=cv2.LUT(s.mm,_EDG); g=cv2.cvtColor(s.fg,cv2.COLOR_BGR2GRAY); g=cv2.merge([cv2.convertScaleAbs(g,alpha=.92),cv2.convertScaleAbs(g,alpha=.78),cv2.convertScaleAbs(g,alpha=.80)]); L.matte(s.fg,np.ascontiguousarray(g),np.ascontiguousarray(e),W*H)   # no red spill on the edges
+        clean_edge(s.fg,s.mm)
         # room without the person (normalised blur), at quarter size
         sw,sh=405,720; sm=cv2.resize(im,(sw,sh),interpolation=cv2.INTER_AREA).astype(np.float32); w_=1-cv2.dilate(cv2.resize(m,(sw,sh),interpolation=cv2.INTER_AREA),_K7).astype(np.float32)/255
         num=cv2.GaussianBlur(sm*w_[...,None],(0,0),2.6); den=cv2.GaussianBlur(w_,(0,0),2.6)
@@ -320,7 +355,6 @@ class Face:
     def solid(s,d,c,glow=1.):
         g=cv2.GaussianBlur(cv2.resize(s.mm,(QW,QH),interpolation=cv2.INTER_AREA),(0,0),5); g=np.ascontiguousarray(cv2.resize(g,(W,H))); L.fillm(d,g,W*H,c[2],c[1],c[0],int(200*glow)); L.fillm(d,s.mm,W*H,c[2],c[1],c[0],256)
 _q=.86; _SAT=np.array([[_q+(1-_q)*.114,(1-_q)*.587,(1-_q)*.299],[(1-_q)*.114,_q+(1-_q)*.587,(1-_q)*.299],[(1-_q)*.114,(1-_q)*.587,_q+(1-_q)*.299]],np.float32)*np.array([[1.03],[1.0],[.975]],np.float32)
-_EDG=np.clip((255-np.abs(np.arange(256)*2.-255))*1.0,0,235).astype(np.uint8)
 _K7=cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(9,9)); _K9=cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(7,7))
 _MLUT=np.clip((np.arange(256)-26)*1.16,0,255).astype(np.uint8)
 # ---------- photo B-roll with 2.5D parallax
@@ -337,6 +371,13 @@ class Photo:
             d[:]=s._w(s.im,z,x,y); mid and mid(d); return
         d[:]=s._w(s.bg,z,x,y); mid and mid(d); zf=z*(1+par*q)+.012; s.fg=s._w(s.im,zf,x*1.5,y*1.5+18*q); s.mm=np.ascontiguousarray(s._w(s.m,zf,x*1.5,y*1.5+18*q)); L.matte(d,s.fg,s.mm,W*H)
 def shade(d,top=0.,bot=0.,th=.55,bh=.5): scrim(d,top,bot,th,bh,(8,9,14))
+_veil={}
+def veil(d,top,a=.9,end=.42,rise=380,hold=1262):
+    """darkens the band behind a caption that starts at height top; the footage stays visible above and (dimmed) below"""
+    k=(int(top),a,end,rise,hold)
+    if k not in _veil:
+        y=np.arange(H,dtype=np.float32); u=np.clip((y-(top-rise))/(rise+30),0,1); u=u*u*(3-2*u)*a; v=np.clip((y-hold)/360,0,1); v=v*v*(3-2*v); _veil[k]=(np.clip(u*(1-v)+np.minimum(u,end)*v,0,1)*255).astype(np.uint8)
+    L.scrim(d,W,H,_veil[k],14,9,8,190)
 # ---------- transitions
 O1=np.array(bgr(mixc(OR,(255,120,0),.25)),np.float32); O2=np.array(bgr(mixc(OR,(255,255,255),.80)),np.float32)
 def sst(x,a,b): x=np.clip((x-a)/(b-a),0,1); return x*x*(3-2*x)
