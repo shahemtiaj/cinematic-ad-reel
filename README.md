@@ -8,19 +8,38 @@ Everything is painted with code (Python, OpenCV, a little C) and encoded with ff
 
 <p align="center"><b><a href="../../releases/latest">Download the skill</a></b> · made by <a href="https://shahemtiaj.com">Shah Emtiaj</a></p>
 
+## See it move
+
+**Text goes behind the head, by itself.** A caption that touches the presenter's hair or face is painted behind him, and the check tells you when a word can no longer be read.
+
+<p align="center"><img src="docs/behind.gif" width="608" alt="The same shot twice: left the caption lies on his hair, right it stands behind his head"></p>
+
+**Clean cut-out, no green screen.** Hair, ears, glasses and hands, from a normal clip in a normal room.
+
+<p align="center"><img src="docs/cutout.gif" width="712" alt="Three steps side by side: the raw clip, the man cut out on flat orange, and the same man in front of fireworks in the ad"></p>
+
+**Captions on the word.** Every word lands when it is spoken, Bangla and English in one line.
+
+<p align="center"><img src="docs/captions.gif" width="712" alt="Three shots: a headline above a laptop, a dial that lights up around the presenter, an offer line over a sparkler"></p>
+
+**Transitions with their own sound.** Light leak, circle, curve, zoom, burn and push.
+
+<p align="center"><img src="docs/transitions.gif" width="712" alt="Six short shots joined by six different transitions"></p>
+
 ## What it does
 
 - Listens to the raw clips, helps choose the best takes and builds the edit list
 - Finds the start of every spoken word, so each caption word lands on time
 - Checks the fonts in your folder, and has two good ones ready if you bring none
-- Cuts out the presenter with whole hair, ears, glasses and beard, and re-lights the room behind him
+- Cuts out the presenter with whole hair, ears, glasses and beard, also in front of dark shelves, and re-lights the room behind him
+- Keeps his head in front of every caption, dashed box included
 - Sets Bangla in a display font and every English word in capitals, sized to match the মাত্রা automatically
 - Places your own app or terminal on real laptop and phone screens in stock footage
 - Light leak, circle, curve, zoom, burn and other transitions, each with its sound
-- Mixes voice, 54 real sound effects and music to -13.6 LUFS
-- Checks the result: cut-off words, safe zone in every shot, black or frozen frames, loudness, and what changed between two versions
+- Mixes voice, 57 real sound effects and music to -13.6 LUFS
+- Checks the result: cut-off words, words hidden by his head, safe zone in every shot, black or frozen frames, loudness, and what changed between two versions
 
-It was distilled from two real Bangla course ads and every correction their client wrote. Those corrections are now rules in [`references/`](references).
+It was distilled from three real Bangla ads and every correction their client wrote. Those corrections are now rules in [`references/`](references).
 
 ![Stills from one ad with the included fonts. The green line is the Reels safe zone.](examples/style-sheet.jpg)
 
@@ -39,6 +58,49 @@ Then give Claude a folder with your raw clips and say something like:
 > Edit this into a vertical ad reel from A to Z. The website is example.com.
 
 A reference video, your own fonts and your logo make the result better.
+
+## Update to a newer version
+
+Your version is the `version:` line at the top of `SKILL.md`. What is new stands on the [releases page](../../releases). To hear about new versions, choose **Watch → Custom → Releases** on this page.
+
+**Installed with git clone (Claude Code):**
+
+```bash
+cd ~/.claude/skills/cinematic-ad-reel
+git pull
+```
+
+Then start a new Claude session, so it reads the new version. If `git pull` complains about files you changed yourself, keep them aside first: `git stash`, `git pull`, `git stash pop`.
+
+To stay on one fixed version instead, or to go back to an older one:
+
+```bash
+git fetch --tags
+git checkout v1.2.0        # any version from the releases page
+git checkout main          # back to the newest
+```
+
+**Installed from a release (Claude app):**
+
+1. Download the new `cinematic-ad-reel.skill` from the [latest release](../../releases/latest).
+2. Add it where you manage your skills, the same way as the first time. It has the same name, so it takes the place of the old one. If you see both afterwards, remove the older one.
+3. Start a new chat.
+
+**Installed from a release (Claude Code, without git):** a `.skill` file is a zip. Remove the old folder first, so no old files stay behind:
+
+```bash
+rm -r ~/.claude/skills/cinematic-ad-reel
+unzip cinematic-ad-reel.skill -d ~/.claude/skills/
+```
+
+**A reel you have already started** keeps the engine it was made with, so nothing changes in the middle of a job. To give it the new one, copy these over it. Your `config.py`, `segments.py` and `scenes.py` stay as they are:
+
+```bash
+S=~/.claude/skills/cinematic-ad-reel/assets
+cp -r $S/template/{engine.py,kit.py,timeline.py,sound.py,preview.py,render.py,fast.c,tools} my-reel/
+cp $S/template/prep/6_cutout.py my-reel/prep/
+cp $S/sfx/* my-reel/sfx/
+```
 
 ## Fonts
 
@@ -77,7 +139,7 @@ To use your own fonts, add them to the first line: `new_project.sh my-reel headl
 
 - Linux, Python 3.10 or newer, gcc, ffmpeg with zscale
 - `pip install numpy opencv-python-headless pillow fonttools scipy regex onnxruntime mediapipe faster-whisper torch torchaudio uroman`
-- About 8 GB of memory. No graphics card needed. On two CPU cores a 75-second reel takes 30 to 40 minutes for the rough mask, about 45 minutes for the final cut-out and about 5 minutes to render
+- About 8 GB of memory. No graphics card needed. On two CPU cores a 75-second reel takes 30 to 40 minutes for the rough mask, about 50 minutes for the final cut-out and about 5 minutes to render
 - Optional: Playwright with Chrome, for the small UI pictures and logos
 
 It has been built and tested on Linux only.
@@ -92,7 +154,7 @@ It has been built and tested on Linux only.
 | `assets/template/` | the edit engine and all tools |
 | `assets/sfx/` | sound effects and music |
 | `assets/fonts/` | UN Bangla and Bebas Neue with their licences |
-| `examples/` | two complete scene files (36 and 50 shots), their edit lists and a style sheet |
+| `examples/` | three complete scene files (36, 50 and 19 shots), their edit lists and a style sheet |
 
 ## Credits and licence
 
@@ -104,4 +166,4 @@ Other parts keep their own terms. The full list is in [`CREDITS.md`](CREDITS.md)
 - **Bebas Neue:** Ryoichi Tsunekawa, Dharma Type. SIL Open Font License 1.1
 - **Sounds:** all CC0 from Freesound, authors in [`assets/sfx/CREDITS.md`](assets/sfx/CREDITS.md)
 - **Matting models:** not included, downloaded from their own sources when needed. Robust Video Matting is GPL-3.0, the others are Apache 2.0
-- **Preview pictures:** stock footage from Pexels. Product names and logos belong to their owners
+- **Preview pictures:** stock footage from Pexels, the presenter in the animations included. Product names and logos belong to their owners
