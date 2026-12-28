@@ -8,7 +8,7 @@ are not the same black. Then every head is compared with heads of the same pose 
 Writes work/alpha.u8, work/cutout_check.jpg (on flat brand colour, the hardest test) and work/cutout_jumps.jpg (frames where the head outline changes most: look at these).
 Needs: pip install mediapipe onnxruntime scipy. Models (296 MB, all Apache 2.0) are fetched once: ormbg, ViTMatte small, MediaPipe multiclass selfie segmentation."""
 import sys,os,json,time,subprocess,hashlib; ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0,ROOT); os.chdir(ROOT); os.environ.setdefault('GLOG_minloglevel','2')
-import numpy as np,cv2,config as cfg
+import numpy as np,cv2,config as cfg,colors
 from tl import TL
 A=sys.argv[1:]; opt=lambda k,d=None: A[A.index(k)+1] if k in A else d
 W_=cfg.WORK; V=cv2.VideoCapture(W_+'/base.mp4'); N,BW,BH=int(V.get(7)),int(V.get(3)),int(V.get(4)); S=(N,BH,BW); FN,DN,KN=W_+'/alpha.u8',W_+'/alpha_done.u8',W_+'/alpha_keys.json'
@@ -180,7 +180,7 @@ def store():
             if DD[a+i]: O[b+i]=OO[a+i]; D[b+i]=DD[a+i]
     O.flush(); D.flush(); json.dump(new,open(KN,'w')); [os.path.exists(p) and os.remove(p) for p in(FN+'.old',DN+'.old')]
 def sheets(R):
-    O=np.memmap(FN,np.uint8,'r',shape=S); bg=np.array(cfg.BRAND[::-1],np.float32); cl=Classes(); al=[f for a,b in R for f in range(a,b+1)]; tile=[]; J=[]
+    O=np.memmap(FN,np.uint8,'r',shape=S); bg=np.array((colors.parse(cfg.BRAND) if cfg.BRAND else (190,238,28))[::-1],np.float32); cl=Classes(); al=[f for a,b in R for f in range(a,b+1)]; tile=[]; J=[]
     def show(f,x0,y0,w,h,size,t):
         V.set(1,f); c=V.read()[1]; x0,y0=int(np.clip(x0,0,max(0,BW-w))),int(np.clip(y0,0,max(0,BH-h))); c=c[y0:y0+h,x0:x0+w]; k=np.array(O[f][y0:y0+h,x0:x0+w])[...,None]/255.; q=cv2.resize((c*k+bg*(1-k)).astype(np.uint8),size,interpolation=cv2.INTER_AREA); cv2.putText(q,t,(5,20),0,.55,(255,255,255),2,16); return q
     def save(n,I): I+=[I[0]*0]*(-len(I)%7); cv2.imwrite(W_+'/'+n,np.vstack([np.hstack(I[i:i+7]) for i in range(0,len(I),7)]),[1,92])
