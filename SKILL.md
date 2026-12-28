@@ -4,7 +4,7 @@ description: Edits a vertical 9:16 talking-head ad reel from raw takes to finish
 license: MIT for code and guides, other parts see CREDITS.md
 metadata:
   author: Shah Emtiaj
-  version: 1.2.0
+  version: 1.3.0
   website: https://shahemtiaj.com
   source: https://github.com/shahemtiaj/cinematic-ad-reel
 ---
@@ -52,22 +52,28 @@ If the user gives a reference video, the reference decides. Study it first (refe
 
 ## The job in short
 
-1. **Take stock.** Look into the project folder: raw takes, fonts, references, brand. Work on copies; originals stay untouched. Ask only for what is missing and cannot be found (usually: the website for the call to action, brand colour or logo). When a website is given, take the logo and colour from it.
+1. **Take stock.** Look into the project folder: raw takes, fonts, references, brand. Work on copies; originals stay untouched. Ask only for what is missing and cannot be found (usually the website for the call to action). When a website is given, take the logo from it.
 2. **Settle the fonts** as soon as the user's folder is there: `python3 scripts/check_fonts.py <folder>`.
    - *No fonts in it*: use the bundled pair, **UN Bangla** for Bangla and **Bebas Neue** for English. Do not ask, just mention it.
    - *Fonts in it*: say in a sentence or two which were found and whether they work (Bangla in Unicode, joined conjuncts, heavy enough for headlines), show `font_check.jpg`, and **suggest UN Bangla + Bebas Neue for the best result**. The user decides. If they already said which fonts to use, or nobody is there to answer, use theirs where the check says OK, fill gaps with the bundled ones, and name the suggestion once in the reply.
    - Fonts from the user are for that user's videos. Never copy them into this skill or hand the files on.
-3. **Study the reference frame by frame** and write down what it really does: caption size and place, how the gradient runs, how long shots last, each transition with its sound. "Same as reference" was the first request and the first complaint.
-4. `bash scripts/new_project.sh <folder>` (UN Bangla + Bebas Neue; add font files for the user's own choice), then fill `config.py`.
-5. **Listen**: `prep/1_listen.py` lists everything said. Choose the best take of each line, write `segments.py`, order it so it makes sense as an ad.
-6. **Timing**: `prep/2_align.py` gives the start of every word to 20 ms. All animation hangs on these times.
-7. **Presenter**: `prep/3_base.py`, `prep/4_matte.py` (rough mask; start it early, about 1 s per frame), `prep/5_voice.py`.
-8. **Plan the shots**: one row per shot with time, spoken words, picture, caption, transition. A new picture every 1 to 2.5 s. Presenter on screen a bit over a third of the time. Collect footage for every row that needs it.
-9. **Build scenes** in `scenes.py`, looking at stills all the time with `preview.py --safe`. Then `python3 tools/qa.py --layout` until no CHECK line is left (it also reports words his head hides), and start `prep/6_cutout.py` for the real cut-out (about 3 s per frame that shows him).
-10. **Sound**: `sound.py` collects the cues from the scenes by itself.
-11. **Render** with `render.py`, then **check** with `tools/qa.py` and with your own eyes on the sheets it writes.
-12. **Deliver** as `<Name> - Edited vN.mp4` in chat and in the user's final folder. Never overwrite an earlier version.
-13. **Corrections**: read every comment, change exactly those things, prove with `tools/compare.py` that nothing else moved.
+3. **Settle the brand colour.** The skill has no colour of its own; `config.py` starts with `BRAND=None` and stops until one is set.
+   - *The user named a colour*: use exactly that one.
+   - *There is a logo, website or brand guide*: read the colour from it (`python3 tools/palette.py --logo logo.png`), use it and say in a sentence which one it is.
+   - *Neither*: ask. Make the options with `python3 tools/palette.py colours.jpg` (lime, orange, crimson, gold, sky, emerald), show the picture and let the user pick one or give their own. Put it into the same message as the other questions.
+   - *Nobody is there to answer*: take the option that suits the topic and stands out from the footage, and say at the top of the reply that the colour was chosen for them and is one line to change.
+   Caption gradient, light leaks, corner label, bars, call to action and the interface pictures all follow from this one colour. On a bright colour white lettering turns dark by itself.
+4. **Study the reference frame by frame** and write down what it really does: caption size and place, how the gradient runs, how long shots last, each transition with its sound. "Same as reference" was the first request and the first complaint.
+5. `bash scripts/new_project.sh <folder>` (UN Bangla + Bebas Neue; add font files for the user's own choice), then fill `config.py`.
+6. **Listen**: `prep/1_listen.py` lists everything said. Choose the best take of each line, write `segments.py`, order it so it makes sense as an ad.
+7. **Timing**: `prep/2_align.py` gives the start of every word to 20 ms. All animation hangs on these times.
+8. **Presenter**: `prep/3_base.py`, `prep/4_matte.py` (rough mask; start it early, about 1 s per frame), `prep/5_voice.py`.
+9. **Plan the shots**: one row per shot with time, spoken words, picture, caption, transition. A new picture every 1 to 2.5 s. Presenter on screen a bit over a third of the time. Collect footage for every row that needs it.
+10. **Build scenes** in `scenes.py`, looking at stills all the time with `preview.py --safe`. Then `python3 tools/qa.py --layout` until no CHECK line is left (it also reports words his head hides), and start `prep/6_cutout.py` for the real cut-out (about 3 s per frame that shows him).
+11. **Sound**: `sound.py` collects the cues from the scenes by itself.
+12. **Render** with `render.py`, then **check** with `tools/qa.py` and with your own eyes on the sheets it writes.
+13. **Deliver** as `<Name> - Edited vN.mp4` in chat and in the user's final folder. Never overwrite an earlier version.
+14. **Corrections**: read every comment, change exactly those things, prove with `tools/compare.py` that nothing else moved.
 
 Details, commands and time budgets are in `references/workflow.md`.
 
@@ -78,7 +84,7 @@ Each of these comes from a real correction. They are more important than any sin
 1. **The picture shows what is being said, literally.** A fruit shop is not "Business", a container port is not "Docker". Business is a presenter in front of charts; Docker is a terminal with a docker build running on a real laptop. If a viewer with the sound off could not guess the topic, find another clip.
 2. **No AI-slop look.** No 3D icons, no rounded cards with shadows, no pills in a row, no fake browser frames, no glassy panels, no emoji-like icons, no purple gradients. Type, real footage, real logos, hairlines and flat brand colour do the work.
 3. **English is always in capitals of one Latin face (Bebas Neue), Bangla is always in the chosen Bangla face**, also inside one line and in the smallest label. The engine does this by itself through `Tx`, `Cap` and `Label`.
-4. **Lines of one block stand close together.** The small caption line is tucked onto the big one, at its right end by default, not floating in the middle above it; lines are 24 px apart, measured from letter to letter (`snug`), so one hanging ু does not push a whole line away.
+4. **Lines of one block stand close together.** The small word sits *in* the big one: it drops into the empty pocket between the tall strokes (ি ী ট ঠ র্ rise above the top bar, between them there is room) instead of floating above them. `cap` finds the pocket by itself; a flat word or English capitals have none, there it stays tucked onto the right end. Two small words can take two pockets (`pockets`). Lines are 24 px apart, measured from letter to letter (`snug`), so one hanging ু does not push a whole line away.
 5. **Every word is fully on screen before the shot is covered.** A word that is still animating when the transition starts looks like a mistake. `tools/qa.py` finds these.
 6. **Boxes, rows and columns are measured, not eyeballed.** Dashed boxes close at all four corners with the same distance to the text on every side. Equal widths, equal gaps, a side margin on lists (76 px), a face centred in its square by the measured head.
 7. **The safe zone holds for everything readable in every scene**, not only for the call to action: x 65-1015, y 269-1248, because Reels covers the rest with its own buttons and texts. Captions hang from the top of the zone over the presenter and stand on its bottom edge over footage; the subject of a clip is moved clear of them. Only the small corner label and badge stay above it. The call to action itself fills the frame with brand colour and has the site typed and clicked.
@@ -86,7 +92,7 @@ Each of these comes from a real correction. They are more important than any sin
 9. **Transitions come from the reference, with their sound.** A cut without a transition is fine; the same transition four times in a row is not.
 10. **In a correction round, change only what was asked.** "Don't change anything else" was written once and is meant every time.
 11. **The cut-out is judged at the ear, the beard and the hair.** Deliver only with `prep/6_cutout.py`, look at heads in full size on flat colour, and put no outline around him.
-12. **Do not repeat a designed scene from the last video.** The orange poster belongs to the ending; the product name in the middle gets a new form each time.
+12. **Do not repeat a designed scene from the last video.** The brand poster belongs to the ending; the product name in the middle gets a new form each time.
 13. **No text lies on his head or face.** Whatever touches his head goes behind it; the engine does this by itself for every `Tx` and `cap`. Behind is only right while the words can still be read: a caption that would vanish behind his face is moved above the hair or below the beard, made smaller, or he is moved. Best is clear air between hair and text. Text also stays off the main thing in the footage (a laptop, a phone) and off other graphics (a dial, a logo).
 14. **On screen only what he says.** Names, certificates and numbers come from the transcript, not from the script or the website.
 
