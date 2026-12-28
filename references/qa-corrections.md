@@ -12,7 +12,8 @@ By eye, on `work/qa_ends.jpg` (safe zone drawn in) and a full contact sheet:
 - [ ] all English in capitals of the Latin face, nowhere a Latin letter from the Bangla font
 - [ ] small line sits right on the big line in every caption, without covering a hook (ি ী ট)
 - [ ] every picture passes the literal test (`references/broll.md`)
-- [ ] no caption over a face, no number half behind the edge
+- [ ] no text, box or name plate on his face or hair; what stands behind his head can still be read; no number half behind the edge
+- [ ] no text on the laptop or phone it talks about, no dashed box on another graphic
 - [ ] equal boxes, equal margins; measure in pixels when in doubt
 - [ ] logos, screens and pointers that must be read lie inside the zone too (the check only measures text)
 - [ ] dashed boxes closed at all four corners, text centred
@@ -61,6 +62,21 @@ Lesson: literal pictures, margins, platform rules; and precise, provable small e
 
 Lesson: a comment on one shot is nearly always about a whole class. "Box corner" at one second means every box; look for all of them, fix the building block, not the scene. And what was approved once is not a template: repeat the quality, not the picture.
 
+**Third ad (year-end offer, 33 s, 19 shots), v1, 8 comments, then one more:**
+
+| Comment | Cause | Now |
+|---|---|---|
+| "Text is over his head" (twice), later "move it to the back of the head" as a rule for every video | caption hung from the top of the zone, he stood too high under it | text goes behind the head by itself; `ky=90` gives clear air; `qa.py` reports hidden words |
+| "Lower the discount text" | word under the chin touched the beard | on the lowest line of the zone, a little smaller, he a little higher |
+| "Keep text above the laptop" | words ran into the screen edge as the clip zoomed in | clip 65 px lower, type 5% smaller, checked at the end of the push |
+| "One animation overlaying another" | dashed box lay on the dial around his head | text at the very top, he and the dial lower |
+| "Keep him in the opening scene, particles look good" | fireworks alone, voice without a face | he stands in front of them from the first frame |
+| "Move the text to the box" (drawn on the frame) | small line left above, space free on the right | small line slid onto the bar of the big word (`near`) |
+| "Maybe background removal needs upgrade" (arrow at the hair) | black hair before dark books: the models took a piece of the books for hair | the models see lifted shadows, and heads of the same pose are compared (`prep/6_cutout.py`) |
+| "Add 2027 here" (box drawn) | | put exactly there, although below the safe zone, and said so |
+
+Lesson: check every caption against the head, the object in the clip and the other graphics at the first, middle and last frame of the shot, because pushes and nods move things together.
+
 Add the next project's corrections here in the same form.
 
 ## 4. Technical lessons
@@ -70,6 +86,10 @@ Add the next project's corrections here in the same form.
 - **Matting**: feed the first frame of each segment four times before recording, otherwise the person fades in. Matte per segment, never across a cut.
 - **Edge colour**: half-transparent edge pixels still carry the old room. `clean_edge` rebuilds their colour from the solid person next to them; without it a red shelf glows round his hair.
 - **A thing right behind the head** (an award, a lamp, a dark shelf) sticks to every general background-removal model. Painting it over first takes bites out of the beard. A model that knows hair, face and clothes as classes ignores it; the hair-detail model then only sees a narrow band.
+- **Black hair before something black**: lift the shadows before asking a model; what looks the same in the graded picture is different in the raw one. And use the clip itself: the shape of the hair stays, the thing behind it does not move along.
+- **The painted room behind him** needs a wider hole than the cut-out, or light from his skin leaks into it as a glow beside his ear.
+- **Finding the head** in a mask: the neck is where the outline gets narrow and wide again. Shoulders under a jacket or scarf slope too gently to be found by a jump in width.
+- **A single letter or word** must get its place from the finished line, not from its own font: the hyphen in E-COMMERCE pushed the C under the O while it was typed.
 - **Moving footage up** leaves an empty edge at the bottom; `foot(dy=)` zooms just enough to cover it.
 - **Noise reduction** ate consonants on phone speech. EQ and light compression were enough.
 - **Zoom blur** needs enough samples or it shows as ghost copies.
