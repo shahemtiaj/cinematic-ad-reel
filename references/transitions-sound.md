@@ -34,6 +34,7 @@ Order them so that neighbours differ. The orders of two finished ads are in `CUT
 | `tick`, `shutter`, `click`, `mouse` | tiles, picture swap, selecting, the final click |
 | `wrong`, `success`, `blip` | strike-through, done, chat message |
 | `launch`, `scan`, `dust`, `paper`-like `bar`, `card`, `sparkle` | special pictures |
+| `fire`, `sparkler` | fireworks bursting, a sparkler burning |
 
 If a cue is far from the picture event, move the cue, not the sound file: every recording is placed with its loudest point on the given time.
 
@@ -48,7 +49,7 @@ If the user says the effects are too loud, lower the bus in `sound.py` (`db(-1.5
 
 ## Sounds
 
-`sfx/` holds 54 files, all CC0, with authors and pages in `CREDITS.md`. More: `tools/sfx_find.py "paper slide" 0.2 1.5`, then `get <id> <role>`, then register the file in `sound.py` with `b('role','file.mp3',...)`: `a`, `b` trim in seconds, `lo`, `hi` filter, `sp` speed, `fo` fade-out. Several recordings under one role rotate, which keeps repeated pops from sounding like a machine gun.
+`sfx/` holds 57 effects and a music bed, all CC0, with authors and pages in `CREDITS.md`. More: `tools/sfx_find.py "paper slide" 0.2 1.5`, then `get <id> <role>`, then register the file in `sound.py` with `b('role','file.mp3',...)`: `a`, `b` trim in seconds, `lo`, `hi` filter, `sp` speed, `fo` fade-out. Several recordings under one role rotate, which keeps repeated pops from sounding like a machine gun.
 
 Synthesised effects were rejected in the first round. So was a single swoosh used everywhere.
 

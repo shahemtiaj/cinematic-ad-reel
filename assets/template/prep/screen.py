@@ -37,6 +37,11 @@ def lines(p,n,t0,step,top=76,h=84,bg=(22,15,11)):
     def f(t):
         a=im.copy(); k=int(np.floor((t-t0)/step))+1; k=min(n,max(0,k)); a[top+k*h:]=bg; return a
     return f
+def scroll(p,h,y0,y1,t0,dur):
+    """a long page that is scrolled: window of height h (page pixels) from y0 to y1"""
+    im=cv2.imread(p)
+    def f(t): q=min(1,max(0,(t-t0)/dur)); q=q*q*(3-2*q); y=int(y0+(y1-y0)*q); return im[y:y+h].copy()
+    return f
 SCREENS={
  # clip: corners in frame i0 | i0 | spans: parts of each edge that are never covered, clockwise and in this direction: top left->right, right top->bottom, bottom RIGHT->left, left BOTTOM->top; 0..1, leave out fingers, corners and the notch | ui(t) | th: how bright the lit screen is (0-255) | grow: closes gaps in the lit area | lit: brightness of the finished screen (number or BGR triple) | big: 1.007 makes the picture a hair larger when a bright rim of the old screen shows
  #'laptop':dict(q=[(200,600),(1000,610),(1010,1100),(190,1090)],i0=0,spans=[[(.06,.94)]]*4,ui=lambda:appear(cfg.UI+'/app.png',(((130,250),.42),((262,390),.72)),310),th=170,grow=9,lit=.985),

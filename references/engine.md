@@ -44,6 +44,8 @@ Scenes are pure functions of time, so any frame can be drawn alone and in any or
 | `cap(...).top(TOP)` | a caption that hangs from the top of the zone, over the presenter |
 | `settle([a,b,...],BOT,gap=24)` | stacks lines upwards from the bottom edge, exactly 24 px of air between the painted letters. Returns the list |
 | `settle_top([a,b,...],TOP,gap=24)` | the same downwards |
+| `snug([a,b,...],BOT)`, `snug([...],top=TOP)` | the tightest stack: distances from letter to letter, small caption lines included. First choice for captions without a dashed box |
+| `near(fixed,moving,gap,below)` | moves one block to another until the nearest letters are `gap` apart |
 | `x.ink()` | top and bottom of what is painted, dashed box included. `x.shift(dy)` moves a line or a block |
 | `base(d,A,op=.92,rise=380,end=.42)` | dark band behind the block `A` over footage. Smaller `rise` keeps more of the picture above clear |
 | `veil(d,top,a,end,rise,hold)` | the same band by hand |
@@ -53,6 +55,8 @@ Build and place inside one `C(...)`, because `shift` moves the object: `A=C('fin
 Styles: `od` gradient on dark · `ol` gradient on light · `fo` flat brand · `fs` white with a light shadow (posters) · `w` white with glow · `wp` white with shadow · `wh` plain white · `ink` near-black · `gd` silver.
 
 `fit(text,'S',width,maxsize)`, `tw(text,'S',size)` measure. `Label(text,bg=,fg=,logo=path,size=92)` is the flat name plate; draw with `.draw(d,cx,cy,t,t0)`. Register its sound with `ev('label',t0,1)`.
+
+**Text and the presenter's head.** After `F.person(d)` every `Tx` and `cap` that touches his head is painted behind it, dashed box and glow included; light and shade on his face stay. In front of his body it stays in front. Nothing has to be called for this. `x.draw(d,t,front=True)` turns it off for words on a panel that covers him on purpose. A big number that should stand behind his whole body is drawn before `F.person(d)`. `F.headmask()` gives the head (hair to collar) and its box. `qa.py --layout` prints CHECK when more than 45% of a word, 60% of a typed letter or 30% of a line is hidden. `Label` and pictures are not moved behind by themselves: keep them off his head.
 
 `x.bb` is the box of the ink (x0,y0,x1,y1), useful to align things to the text.
 
@@ -70,7 +74,7 @@ F.person(d)                                    # then him, without an outline
 
 The cut-out: `F.fine` is True when `prep/6_cutout.py` has done this frame. Otherwise the rough mask is used, good enough for placing things, not for delivery.
 
-`pface(d,f,z,top,label,dy=0)` hair line at y=`top`, head centred, for posters: paint it on a scratch buffer, then `drop(d,F); F.person(d)`. `squareface(d,f,label,size,cx,cy,q)` full frame to square. `relight(d,t,f,z,px=)` opening bolt. `sil(F,d,t,t0)` strobe. `arcline(d,540,1020,ramp(t,a,a+.8))` light streak, before `person`. `loop(d,t,t0,540,965,496,300)` infinity line behind him.
+`pface(d,f,z,top,label,dy=0,skip=44,cx=540)` hair line at y=`top`, head centred, for posters and for every shot where text must clear the head (`skip=0` for a short piece, `cx` to put him on one side): paint it on a scratch buffer, then `drop(d,F); F.person(d)`. `squareface(d,f,label,size,cx,cy,q)` full frame to square. `relight(d,t,f,z,px=)` opening bolt. `sil(F,d,t,t0)` strobe. `arcline(d,540,1020,ramp(t,a,a+.8))` light streak, before `person`. `loop(d,t,t0,540,965,496,300)` infinity line behind him.
 
 ## Footage and photos
 

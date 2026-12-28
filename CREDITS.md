@@ -21,7 +21,7 @@ The Open Font License allows use in any video and passing the files on together 
 
 ## Sounds (included)
 
-54 sound effects and one music bed from [Freesound](https://freesound.org), all CC0. Titles, authors and pages: [assets/sfx/CREDITS.md](assets/sfx/CREDITS.md).
+57 sound effects and one music bed from [Freesound](https://freesound.org), all CC0. Titles, authors and pages: [assets/sfx/CREDITS.md](assets/sfx/CREDITS.md).
 
 ## Models (not included, downloaded when a project is made)
 
@@ -31,6 +31,7 @@ The Open Font License allows use in any video and passing the files on together 
 | ormbg | body and hands | [schirrmacher/ormbg](https://huggingface.co/schirrmacher/ormbg), ONNX by onnx-community | Apache 2.0 |
 | ViTMatte small | hair detail | [hustvl/vitmatte-small-composition-1k](https://huggingface.co/hustvl/vitmatte-small-composition-1k), ONNX by Xenova | Apache 2.0 |
 | MediaPipe selfie segmentation (multiclass) | hair, face and clothes | [Google MediaPipe](https://ai.google.dev/edge/mediapipe) | Apache 2.0 |
+| MediaPipe face landmarker | the pose of the head, for comparing its outline between frames | [Google MediaPipe](https://ai.google.dev/edge/mediapipe) | Apache 2.0 |
 
 ## Pictures
 

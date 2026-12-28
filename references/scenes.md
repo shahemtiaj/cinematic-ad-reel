@@ -1,8 +1,8 @@
 # Scene recipes
 
-Contents: 1 How to pick · 2 Hook · 3 Naming tools · 4 Footage with a headline · 5 Demand line · 6 "Not the same thing" split · 7 Brand name · 8 Product poster · 9 Topics: footage, logo grid, list · 10 Prompt bar · 11 App or chat on a real screen · 12 Loop behind the presenter · 13 Number behind a head · 14 Wall of projects · 15 What you get: square · 16 Objection and answer · 17 From user to builder · 18 Call to action · 19 Closing poster · 20 Certificates or partners in cells
+Contents: 1 How to pick · 2 Hook · 3 Naming tools · 4 Footage with a headline · 5 Demand line · 6 "Not the same thing" split · 7 Brand name · 8 Product poster · 9 Topics: footage, logo grid, list · 10 Prompt bar · 11 App or chat on a real screen · 12 Loop behind the presenter · 13 Number behind a head · 14 Wall of projects · 15 What you get: square · 16 Objection and answer · 17 From user to builder · 18 Call to action · 19 Closing poster · 20 Certificates or partners in cells · 21 Opening with him in front of an event · 22 Dial around his head · 23 Stamped tiles
 
-The code is shortened from `examples/course_ad_scenes.py` (first ad) and `examples/security_ad_scenes.py` (second ad, newest layout rules), where every scene is complete. Times such as `T` stand for real seconds.
+The code is shortened from `examples/course_ad_scenes.py` (first ad) and `examples/security_ad_scenes.py` (second ad) and `examples/offer_ad_scenes.py` (third ad, newest layout rules), where every scene is complete. Times such as `T` stand for real seconds.
 
 For every recipe: readable things stay inside the safe zone. Captions over the presenter hang from `TOP`, captions over footage stand on `BOT`, lines of a block are 24 px apart. See "Placing" in `references/engine.md`.
 
@@ -151,3 +151,23 @@ def s_grid(d,t,f):
     stage(d,t); C('gr',lambda:settle_top([cap('সাথে থাকছেন আমাদের','Mentor',-9,T,0,big=300,light=True,maxw=900,small=92)],TOP))[0].draw(d,t)
     cells(d,t,'ce',C('cet',lambda:[[('OSCP',w('ment',3)),('CRTO',w('ment',4)),('CRTP',w('ment',5))],[('PNPT',w('ment2',0)),('CEH',w('ment2',2))]]),656,1240,T,cw=316)
 ```
+
+## 21. Opening with him in front of an event
+
+Fireworks, confetti or a crowd as footage, he cut out in front of it from the first frame, headline on his chest.
+
+```python
+def s_open(d,t,f):
+    F=pface(d,f,lerp(1.06,1.12,ramp(t,0,1.2)),392,'hook',skip=0); foot(d,'fireworks',f,0,t,0,1.2,1.0,1.10,dy=-250); F.person(d)
+    A=C('op',lambda:snug([tx('নতুন বছরে','S',360,540,900,'c','od','word',ws('hook',0,1),maxw=930)],BOT)); base(d,A,.86*ramp(t,.02,.36),rise=190); A[0].draw(d,t)
+```
+
+`pface` first (it paints a room), then the footage over it, then him. Sounds: `ev('fire',.1,1)`, `ev('sparkler',t,1)`.
+
+## 22. Dial around his head
+
+24 marks that light up one after another for "24 hours", drawn between room and person. `dial` in `examples/offer_ad_scenes.py`. Keep the dashed box of the caption above the highest mark.
+
+## 23. Stamped tiles
+
+The offers of the ad as six equal tiles with their own footage; on the word "discount" each gets its number stamped on, 0.07 s apart, one `ev('hit')` for the first. `s_all` in the same file.

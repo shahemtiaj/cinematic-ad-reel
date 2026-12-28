@@ -85,7 +85,7 @@ The first one is a rough mask, enough to place things. The second makes the edge
 
 Look at `work/matte_check.jpg` (green must be clean around hair, hands and chair) and copy the printed `FACE` line into `config.py` when the presets are off. `TAIL` gives the presenter 1-2 s more life after the last word (slow motion of the last seconds), so the closing screen does not freeze.
 
-Check `work/cutout_check.jpg` (all shots on flat brand colour) and `work/cutout_jumps.jpg` (the frames whose outline changes most; normally just hands coming into the picture), then look at two or three heads at full size. If an object behind the head sticks to it, give its place in `CLUTTER` and run `6_cutout.py --redo`.
+Check `work/cutout_check.jpg` (all shots on flat brand colour) and `work/cutout_jumps.jpg` (the frames whose outline changes most; normally just hands coming into the picture), then look at two or three heads at full size. The script opens the shadows for the models and compares heads of the same pose, so dark shelves and books rarely stick any more; it needs a few seconds of him moving a little for that and says so if it skips it. If an object behind the head still sticks to it, give its place in `CLUTTER` and run `6_cutout.py --redo`.
 
 If you change `segments.py` later, run 3, 4, 5 and 6 again. Finished segments are only skipped when nothing about them changed; 6 keeps finished pieces even when they move.
 

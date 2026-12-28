@@ -17,6 +17,8 @@ Every file here comes from Freesound and is released under Creative Commons 0 (p
 | dclick_534104.mp3 | mouse-click-double-00.flac | pbimal | https://freesound.org/s/534104/ |
 | deep2_325256.mp3 | Whoosh slow low.wav | deleted_user_2104797 | https://freesound.org/s/325256/ |
 | deep_351256.mp3 | Deep Whoosh #1 | Kinoton | https://freesound.org/s/351256/ |
+| fire_347119.mp3 | Burst Fireworks - Nova Sound.wav | NovaSoundTechnology | https://freesound.org/s/347119/ |
+| fire_376657.mp3 | NYE Burst.wav | LOVEBURD | https://freesound.org/s/376657/ |
 | glitch_458065.mp3 | Digital Glitch_v1.wav | tadaizm | https://freesound.org/s/458065/ |
 | hiss_584129.mp3 | Transition Slow Hiss.wav | Techienanna | https://freesound.org/s/584129/ |
 | imp_430978.mp3 | Low impact.wav | AudioPapkin | https://freesound.org/s/430978/ |
@@ -47,6 +49,7 @@ Every file here comes from Freesound and is released under Creative Commons 0 (p
 | shut_483382.mp3 | Huawei P20 Pro Camera Shutter Sound | michx123 | https://freesound.org/s/483382/ |
 | soft_560156.mp3 | Soft Cinematic Impact | Rizzard | https://freesound.org/s/560156/ |
 | spark_880771.mp3 | Sparkle Burst | Qvantor | https://freesound.org/s/880771/ |
+| sparkler_649292.mp3 | 4th of july Firework_Sparkler.wav | snapssound | https://freesound.org/s/649292/ |
 | sw_427823.mp3 | Whoosh #1 | Kinoton | https://freesound.org/s/427823/ |
 | sw_60000.mp3 | 13th Whoosh Swing Sound | qubodup | https://freesound.org/s/60000/ |
 | sw_60007.mp3 | Swipe Whoosh | qubodup | https://freesound.org/s/60007/ |

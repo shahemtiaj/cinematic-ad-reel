@@ -95,13 +95,13 @@ def sil(F,d,t,t0,c=OR):
 def drop(d,F):
     """soft contact shadow of the presenter on a flat poster"""
     g=cv2.GaussianBlur(cv2.resize(F.mm,(QW,QH),interpolation=cv2.INTER_AREA),(0,0),7); g=cv2.warpAffine(g,np.float32([[1,0,0],[0,1,5]]),(QW,QH)); L.fillm(d,np.ascontiguousarray(cv2.resize(g,(W,H))),W*H,0,26,110,62)
-def pface(d,f,z,top,lab,dy=0,skip=44):
+def pface(d,f,z,top,lab,dy=0,skip=44,cx=540):
     """presenter with his hair line at y=top and his head centred on x=540 (medians over the segment, so he never jitters). z grows by itself when the footage would end above the bottom of the frame"""
     def med():
         B_=BS(); a=seg(lab); b=lastf(lab)+1; T_=[];X=[]
         for i in range(min(a+skip,b-2),b,6): m=B_.M[i]>128; q=int(np.argmax(m.sum(1)>24)); c=m[q+60:q+200].sum(0); T_.append(q); X.append((np.arange(720)*c).sum()/max(1,c.sum()))
         im=B_.get(a); return float(np.median(X))*im.shape[1]/720,float(np.median(T_))*im.shape[1]/720,im.shape[1],im.shape[0]
-    hx,ty,ww,hh=C(('med',lab),med); z=max(z,(H+6-top)/(hh-ty)*ww/W/1.19); fx,fy=FACE[SEG_[lab]['clip']]; k=W/ww*z*1.19; y0=clamp(fy*hh-.6*H/k,0,hh-H/k); x0=fx*ww-540/k; F=Face(d,f,z,.60,'cool',px=540-(hx-x0)*k or .01,ky=top-(ty-y0)*k+dy); return F
+    hx,ty,ww,hh=C(('med',lab),med); z=max(z,(H+6-top)/(hh-ty)*ww/W/1.19); fx,fy=FACE[SEG_[lab]['clip']]; k=W/ww*z*1.19; y0=clamp(fy*hh-.6*H/k,0,hh-H/k); x0=fx*ww-540/k; F=Face(d,f,z,.60,'cool',px=cx-(hx-x0)*k or .01,ky=top-(ty-y0)*k+dy); return F
 def heads(lab):
     """head centre and hair line of the presenter for every frame of a segment, smoothed (matte pixels, 720 wide)"""
     def mk():
@@ -145,6 +145,36 @@ def lockup(k,y,l1,l2,ta,tb,wd=984,gap=34,style='fs'):
     """two lines set to the same full width. Returns (line1, line2)"""
     def mk(): a=tx(l1,'S',400,540,y,'c',style,'word',ta,maxw=wd); s=fit(l2,'S',wd,400); return a,tx(l2,'S',400,540,y+s*.70*LK+gap,'c',style,'word',tb,maxw=wd)
     return C(k,mk)
+# ---------------------------------------------------------------- line spacing measured from letter to letter
+_KE={}
+def lmask(z):
+    """the letters of a line exactly where they are painted, on an empty frame"""
+    F_=font(getattr(z,'fam','S'),z.size); im=Image.new('L',(W,H+800),0); F_.text(im,(z.x,z.y+400),z.t); return np.asarray(im)>90
+def _lines(z): return [x for x in((z.a,z.b,z.c) if isinstance(z,Cap) else (z,)) if x]
+def bmask(z):
+    m=lmask(_lines(z)[0])
+    for x in _lines(z)[1:]: m=m|lmask(x)
+    for x in _lines(z):
+        if x.box: p=BOXPAD+BOXTH; y0,y1=x.ink(); m=m.copy(); m[int(y0)+400:int(y1)+400,max(0,int(x.bb[0]-p)):int(x.bb[2]+p)]=True
+    return m
+def near(fix,mov,gap,below):
+    """slides the block mov towards fix (from below or from above) until the nearest letters are gap apart. A tail or hook at the other end of the line no longer keeps them away from each other"""
+    if gap not in _KE: _KE[gap]=cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*gap-1,2*gap-1))
+    m=cv2.dilate(bmask(fix).astype(np.uint8),_KE[gap])>0; n=bmask(mov); ys=np.where(n.any(1))[0]; a=ys[0]; n=n[a:ys[-1]+1]; k=len(n); my=np.where(m.any(1))[0]; st=-1 if below else 1; y=my[-1]+2 if below else my[0]-2-k
+    while 0<=y+st and y+st+k<=len(m) and not (m[y+st:y+st+k]&n).any(): y+=st
+    return mov.shift(y-a)
+def tight(c,gap=22):
+    """cap() with its small lines moved to the letters they stand next to"""
+    if c.b and not c.b.box:
+        if c.a: near(c.b,c.a,gap,False)
+        if c.c: near(c.b,c.c,gap,True)
+    return c
+def snug(items,bottom=None,top=None,gap=24):
+    """stacks blocks letter-tight, then stands the stack on bottom or hangs it from top"""
+    items=[tight(z) if isinstance(z,Cap) else z for z in items]
+    for u,v in zip(items,items[1:]): near(u,v,gap,True)
+    I=[z.ink() for z in items]; m=(bottom-max(b for _,b in I)) if bottom is not None else (top-min(a for a,_ in I))
+    return [z.shift(m) for z in items]
 # ---------------------------------------------------------------- lines, tapes, splits
 def polygraph(d,P,q,col=BR,th=20):
     """a growing line with an arrow head, painted straight on the footage. P: points, q: 0..1 of its length"""

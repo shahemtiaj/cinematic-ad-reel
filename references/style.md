@@ -34,7 +34,7 @@ A block of two lines, sometimes three, made with `cap(small, big, times_small, t
 - **Third line** (`c=`): small, below the big one at the right.
 - On light scenes: big line `light=True` (plain orange tones, no glow), small line ink.
 - **Dashed box** around the big line (`box=True`, default on dark): only in presenter shots, like a selection in an editor. Off (`box=False`) over footage. The client marked it seven times in one round, so its construction is fixed in the engine: four solid corner pieces that always meet, whole dashes with equal gaps between them, a full line on all four sides, the same distance (26 px) from the letters on every side, centred on the body of the letters so a hanging `?` or `ু` does not push the word up. Do not draw another box by hand.
-- **Line gap**: lines of one block stand 24 px apart, measured from ink to ink. `settle([...])` and `settle_top([...])` do it. A gap that comes from font metrics or a guessed baseline looks far too wide with capitals; "the line gap is too much" was the first comment on the second ad.
+- **Line gap**: lines of one block stand 24 px apart, measured from ink to ink. `snug([...],BOT)` or `snug([...],top=TOP)` measures from letter to letter and lets lines slide into each other; `settle` and `settle_top` measure whole lines. A gap that comes from font metrics or a guessed baseline looks far too wide with capitals; "the line gap is too much" was the first comment on the second ad.
 - Words arrive exactly when spoken. `mode='char'` types letters of one strong word with a small pop, `mode='word'` lets each word rise and sharpen. Vary them.
 - Two places only, both inside the safe zone: hanging from the top over the presenter's head (`.top(TOP)`, y 286 downwards), or standing on the bottom edge of the zone over footage (`settle(...,BOT)`, y 1236 upwards). Never in the lower third of the frame: that is where Reels puts its own text. Over footage always with `base(d,A)`, the dark band that follows the text.
 
@@ -57,14 +57,16 @@ Canvas 1080x1920.
 - Side margin: the safe zone (65 px) for type and address bar, 76 px for lists.
 - Things in a grid have identical boxes and gaps. A line under a list row starts and ends where the row does.
 - Two-line titles: both lines set to the same full width (`lockup`), so they form one solid block.
-- Leave the face free. The number or word that should be "behind" the person is drawn before the cut-out.
+- **Head and face stay free.** Text that touches the head goes behind it, never on it: `Tx` and `cap` do this by themselves once `F.person(d)` has been called. Only hair or a part of one letter may cover a word. `qa.py --layout` reports a word that can no longer be read; then move the text above the hair (`.top(TOP)`), move him down (`ky=90` in `Face`) or make the words smaller. The client's words: "text is over his head", three times in one round.
+- Text stands clear of the thing the clip shows: the last line ends above the laptop, at least 40 px. Move the clip down with `dy`, take 5% off the type.
+- One graphic never lies on another: the dashed box ends above the dial, the logo beside the word.
 
 ## 6. Presenter
 
 - Always the cut-out over his own room, blurred and re-coloured. It is his real room, which looks honest, but it no longer looks like a phone clip in an office.
 - Head in the upper middle: `fy` about .47 (face height as a share of the frame), zoom 1.02-1.30, slow push the whole time. Change zoom or side between two presenter shots.
 - No outline around him. The thin white line of the first ad draws the eye to every small fault of the edge, and it was removed after three comments on the background removal. Pixel grid (`pix=1`) at most in one or two punchy shots.
-- The cut-out must pass on flat brand colour at full size: whole hair, ears, glasses and beard, nothing from the room stuck to the head. `prep/6_cutout.py` makes it, `work/cutout_check.jpg` shows it.
+- The cut-out must pass on flat brand colour at full size: whole hair, ears, glasses and beard, nothing from the room stuck to the head. `prep/6_cutout.py` makes it, `work/cutout_check.jpg` shows it. Look at the hair in brightened footage: black hair in front of dark books is where it goes wrong.
 - On a flat poster: `pface` places him by his measured hair line and head centre, so he stands exactly in the middle and slightly in front of the title. `drop()` gives him a soft contact shadow.
 - In a square: `squareface` centres the measured head with 13% headroom. The client noticed a head that was a few centimetres off.
 - After his last word he must keep living until the end. Use `TAIL`.
@@ -114,6 +116,9 @@ Top left: a small line ("ভর্তি হতে ভিজিট করুন"
 - captions or logos outside the safe zone, in any scene
 - wide gaps between the lines of one block
 - dashed boxes with open or uneven corners, or text that sits off-centre in its box
+- text, boxes or name plates on his face or hair
+- words that touch the laptop, phone or logo they talk about
+- an opening shot without him, when he is the one who speaks
 - a white outline around the presenter; jagged ears, chipped hair, a piece of the room stuck to his head
 - the orange poster in the middle of every video
 - a word, name or certificate on screen that he does not say
