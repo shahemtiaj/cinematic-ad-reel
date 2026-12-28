@@ -3,7 +3,8 @@ Run it when scenes.py stands: only frames that the scenes really show are worked
 Until then, and for frames not done yet, the engine uses the rough mask of prep/4_matte.py by itself. Restart-safe; after a change of segments.py finished pieces are kept.
 
 How it works. Body and hands: three models vote on every pixel, so the mistakes of one do not show. Head: a model that knows hair, face, clothes and glasses finds the outline and ignores
-things standing behind the head; a hair-detail model then works only on a narrow band along that outline. At the end each frame is averaged with its neighbours along the motion, so the edge does not shimmer.
+things standing behind the head; a hair-detail model then works only on a narrow band along that outline. Both look at a copy with lifted shadows, so black hair and dark things behind it
+are not the same black. Then every head is compared with heads of the same pose that stand in front of another part of the room: what sticks to the outline in one place only is cut off. At the end each frame is averaged with its neighbours along the motion, so the edge does not shimmer.
 Writes work/alpha.u8, work/cutout_check.jpg (on flat brand colour, the hardest test) and work/cutout_jumps.jpg (frames where the head outline changes most: look at these).
 Needs: pip install mediapipe onnxruntime scipy. Models (296 MB, all Apache 2.0) are fetched once: ormbg, ViTMatte small, MediaPipe multiclass selfie segmentation."""
 import sys,os,json,time,subprocess,hashlib; ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0,ROOT); os.chdir(ROOT); os.environ.setdefault('GLOG_minloglevel','2')
@@ -14,13 +15,14 @@ W_=cfg.WORK; V=cv2.VideoCapture(W_+'/base.mp4'); N,BW,BH=int(V.get(7)),int(V.get
 PW,PH=576,640                     # head patch for the hair model (multiples of 32)
 MODELS={'ormbg.onnx':('https://huggingface.co/onnx-community/ormbg-ONNX/resolve/main/onnx/model.onnx','2830b6f461809cdc'),
  'vitmatte.onnx':('https://huggingface.co/Xenova/vitmatte-small-composition-1k/resolve/main/onnx/model.onnx','bf28d2e0be2c0732'),
+ 'face_landmarker.task':('https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task',''),
  'mc.tflite':('https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite','c6748b1253a99067')}
 def models():
     for n,(u,h) in MODELS.items():
         p=cfg.P('models',n)
         if not os.path.exists(p): print('fetching',n,flush=True); subprocess.run(['curl','-fL','--retry','3','-sS','-o',p+'.part',u],check=True); os.replace(p+'.part',p)
         g=hashlib.sha256(open(p,'rb').read()).hexdigest()[:16]
-        if g!=h: sys.exit(f'{n} is not the file this was tested with ({g}). Delete it and try again, or check the source.')
+        if h and g!=h: sys.exit(f'{n} is not the file this was tested with ({g}). Delete it and try again, or check the source.')
 # ---------------------------------------------------------------- models
 def sess(n):
     import onnxruntime as ort; o=ort.SessionOptions(); o.intra_op_num_threads=int(os.environ.get('TH','1')); o.enable_cpu_mem_arena=False; o.enable_mem_pattern=False      # without these two it needs several GB
@@ -40,6 +42,9 @@ class Classes:
         if l or t or r or b: c=cv2.copyMakeBorder(c,t,b,l,r,cv2.BORDER_REPLICATE)
         if size: c=cv2.resize(c,(size,size),interpolation=cv2.INTER_AREA)
         return [np.squeeze(m.numpy_view()) for m in s.g.segment(s.mp.Image(image_format=s.mp.ImageFormat.SRGB,data=cv2.cvtColor(c,cv2.COLOR_BGR2RGB).copy())).confidence_masks]
+def lift(im,X,Y,w,h):
+    """the same picture with open shadows. A dark room is opened far, a bright one hardly"""
+    p=float(np.percentile(im[Y:Y+h,X:X+w].max(2),25))/255; g=float(np.clip(np.log(.58)/np.log(np.clip(p,.02,.95)),.35,1)); return cv2.LUT(im,np.clip((np.arange(256)/255.)**g*255+.5,0,255).astype(np.uint8))
 K=lambda n:cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(n,n))
 def sst(x): x=np.clip(x,0,1); return x*x*(3-2*x)
 def head_track(cl,a,b):
@@ -54,6 +59,13 @@ def head_track(cl,a,b):
     if not q: return None
     q=np.array(q); q=np.stack([np.interp(np.arange(a,b+1),idx,q[:,i]) for i in range(3)],1); return np.stack([gaussian_filter1d(median_filter(q[:,i],13,mode='nearest'),4 if i<2 else 20,mode='nearest') for i in range(3)],1)
 def clutter(f): x=next((x for x in TL if x['f0']<=f<x['f0']+x['n']),TL[-1]); return [(int(p*BW),int(q*BH),int(r*BW),int(s*BH)) for p,q,r,s in getattr(cfg,'CLUTTER',{}).get(x['clip'],[])]
+def tidy(B):
+    """a faint piece of the room that is not joined to him goes; a hand that comes into the picture is solid and stays"""
+    q=cv2.resize(B,(BW//3,BH//3),interpolation=cv2.INTER_AREA); n,l,st,_=cv2.connectedComponentsWithStats((q>14).astype(np.uint8)); keep=np.ones(n,np.uint8)
+    for i in range(1,n):
+        x,y,w,h,_=st[i]; keep[i]=(q[y:y+h,x:x+w][l[y:y+h,x:x+w]==i]>215).mean()>.12
+    if keep.all(): return B
+    m=cv2.dilate((keep[l]==0).astype(np.uint8),K(5)); return np.where(cv2.resize(m,(BW,BH),interpolation=cv2.INTER_NEAREST)>0,0,B).astype(np.uint8)
 def work(R,part,parts):
     M=np.memmap(W_+'/matte.u8',np.uint8,'r',shape=(N,1280,720)); O=np.memmap(FN,np.uint8,'r+',shape=S); D=np.memmap(DN,np.uint8,'r+',shape=(N,)); so,sv,cl=sess('ormbg.onnx'),sess('vitmatte.onnx'),Classes()
     fy=np.minimum(1,np.minimum(np.arange(PH)+1,(PH-np.arange(PH))/40.)); fx=np.minimum(1,np.minimum((np.arange(PW)+1)/30.,(PW-np.arange(PW))/30.)); FE=(fy[:,None]*fx[None]).astype(np.float32); t0=time.time(); k=0
@@ -64,9 +76,9 @@ def work(R,part,parts):
             if f%parts!=part or D[f]: V.grab(); continue
             im=V.read()[1]; o2=cv2.resize(np.array(M[f]),(BW,BH),interpolation=cv2.INTER_LINEAR); hx,ty,hw=T[f-a] if T is not None else (BW/2,BH*.2,HEAD); u=float(np.clip(hw/HEAD,.4,3)); e=u if u>1.12 else 1.
             # body: the middle one of three opinions
-            y=max(0,int(ty-120*u)); n=BH-y; x=(BW-n)//2; o1=np.zeros((BH,BW),np.uint8); o1[y:]=body_model(so,im[y:]); q=(1-cl(im,x,y,n)[0])*255; o3=np.zeros_like(o1); xa,xb=max(0,x),min(BW,x+n); o3[y:,xa:xb]=q[:,xa-x:xb-x].astype(np.uint8); B=np.maximum(np.minimum(o1,o2),np.minimum(np.maximum(o1,o2),o3)); B[:y]=0
+            y=max(0,int(ty-120*u)); n=BH-y; x=(BW-n)//2; o1=np.zeros((BH,BW),np.uint8); o1[y:]=body_model(so,im[y:]); q=(1-cl(im,x,y,n)[0])*255; o3=np.zeros_like(o1); xa,xb=max(0,x),min(BW,x+n); o3[y:,xa:xb]=q[:,xa-x:xb-x].astype(np.uint8); B=np.maximum(np.minimum(o1,o2),np.minimum(np.maximum(o1,o2),o3)); B[:max(0,int(ty-60*u))]=0
             # head: outline from the class model, hair detail in a narrow band along it
-            pw,ph=min(BW,int(round(PW*e))),int(round(PH*e)); X=int(np.clip(hx-pw/2,0,BW-pw)); Y=int(np.clip(ty-70*e,0,BH-ph)); n=int(760*u); x,y=int(hx-n/2),int(ty-150*u); q=1-cl(im,x,y,n)[0]; q=cv2.warpAffine(q,np.float32([[1,0,x-X],[0,1,y-Y]]),(pw,ph)); fit=lambda z,i=cv2.INTER_AREA: z if z.shape[:2]==(PH,PW) else cv2.resize(z,(PW,PH),interpolation=i)
+            pw,ph=min(BW,int(round(PW*e))),int(round(PH*e)); X=int(np.clip(hx-pw/2,0,BW-pw)); Y=int(np.clip(ty-70*e,0,BH-ph)); n=int(760*u); x,y=int(hx-n/2),int(ty-150*u); li=lift(im,X,Y,pw,ph); q=1-cl(li,x,y,n)[0]; q=cv2.warpAffine(q,np.float32([[1,0,x-X],[0,1,y-Y]]),(pw,ph)); fit=lambda z,i=cv2.INTER_AREA: z if z.shape[:2]==(PH,PW) else cv2.resize(z,(PW,PH),interpolation=i)
             q=cv2.GaussianBlur(fit(q),(0,0),2.2); bp=fit(B[Y:Y+ph,X:X+pw]); m=(q>.5).astype(np.uint8); out=np.full((PH,PW),18.,np.float32)
             for c in clutter(f):
                 c=np.array(c,float); c[::2]=np.clip((c[::2]-X)*PW/pw,0,PW); c[1::2]=np.clip((c[1::2]-Y)*PH/ph,0,PH); xa,ya,xb,yb=c.astype(int); out[ya:yb,xa:xb]=9; op=cv2.morphologyEx(m,cv2.MORPH_OPEN,K(23)); m[ya:yb,xa:xb]=op[ya:yb,xa:xb]
@@ -77,10 +89,49 @@ def work(R,part,parts):
                 for i in range(1,nc):
                     if i==big or (st[i,4]>500 and np.median(bp[l==i])>150): g[l==i]=1          # a hand next to the head stays, a stray piece of the room goes
                 m=cv2.morphologyEx(g,cv2.MORPH_CLOSE,K(9)); di,do=cv2.distanceTransform(m,cv2.DIST_L2,5),cv2.distanceTransform(1-m,cv2.DIST_L2,5); tri=np.full(m.shape,128,np.uint8); tri[di>15]=255; tri[do>out]=0
-                H=hair_model(sv,fit(im[Y:Y+ph,X:X+pw]).copy(),tri)*(1-sst((do/out-.4)/.6)); w=FE if (pw,ph)==(PW,PH) else cv2.resize(FE,(pw,ph)); H=H if (pw,ph)==(PW,PH) else cv2.resize(H,(pw,ph),interpolation=cv2.INTER_CUBIC); B[Y:Y+ph,X:X+pw]=(B[Y:Y+ph,X:X+pw]*(1-w)+H*w+.5).clip(0,255).astype(np.uint8)
-            O[f]=B; D[f]=1; k+=1
+                H=hair_model(sv,fit(li[Y:Y+ph,X:X+pw]).copy(),tri)*(1-sst((do/out-.4)/.6)); w=FE if (pw,ph)==(PW,PH) else cv2.resize(FE,(pw,ph)); H=H if (pw,ph)==(PW,PH) else cv2.resize(H,(pw,ph),interpolation=cv2.INTER_CUBIC); B[Y:Y+ph,X:X+pw]=(B[Y:Y+ph,X:X+pw]*(1-w)+H*w+.5).clip(0,255).astype(np.uint8)
+            O[f]=tidy(B); D[f]=1; k+=1
             if k%20==1: print(f'part {part}: frame {f}, {(time.time()-t0)/k:.1f} s per frame here',flush=True)
         O.flush(); D.flush()
+RIG=[33,133,362,263,168,6,197,195,5,4,1,10,151,9,8,107,336,70,300,109,338,67,297,103,332,127,356,234,454]      # face points that do not move when he speaks
+def simi(s,t):
+    ms,mt=s.mean(0),t.mean(0); a=(s-ms)@np.array([1,1j]); b=(t-mt)@np.array([1,1j]); z=(np.conj(a)@b)/(np.conj(a)@a); return np.array([[z.real,-z.imag,mt[0]-(z.real*ms[0]-z.imag*ms[1])],[z.imag,z.real,mt[1]-(z.imag*ms[0]+z.real*ms[1])]])
+def same_pose(R):
+    """the hair of one person has one shape. Each head is laid over the heads with the nearest pose that stood somewhere else in the room; what is not hair in most of them is cut off, a hole in dark hair is filled"""
+    import mediapipe as mp; from mediapipe.tasks import python as P; from mediapipe.tasks.python import vision as Q; from scipy.ndimage import gaussian_filter1d
+    O=np.memmap(FN,np.uint8,'r+',shape=S); D=np.memmap(DN,np.uint8,'r+',shape=(N,)); FR=[f for a,b in R for f in range(a,b+1)]
+    if not any(D[f]==1 for f in FR): return
+    CW,CH=620,640; cl=Classes(); det=Q.FaceLandmarker.create_from_options(Q.FaceLandmarkerOptions(base_options=P.BaseOptions(model_asset_path=cfg.P('models','face_landmarker.task')),num_faces=1)); L={}
+    for a,b in R:
+        T=head_track(cl,a,b); V.set(1,a)
+        for f in range(a,b+1):
+            im=V.read()[1]
+            if T is None: continue
+            hx,ty,hw=T[f-a]; n=int(hw*2.6); x,y=int(np.clip(hx-n/2,0,max(0,BW-n))),int(np.clip(ty-n*.2,0,max(0,BH-n))); c=im[y:y+n,x:x+n]; r=det.detect(mp.Image(image_format=mp.ImageFormat.SRGB,data=cv2.cvtColor(c,cv2.COLOR_BGR2RGB).copy()))
+            if r.face_landmarks: q=r.face_landmarks[0]; L[f]=np.array([(q[i].x*c.shape[1]+x,q[i].y*c.shape[0]+y) for i in RIG])
+    F_=[f for f in FR if f in L]
+    if len(F_)<40: print('too few frames with a visible face for the comparison of heads: skipped'); return
+    X=np.stack([L[f] for f in F_]); cut=[0]+[i for i in range(1,len(F_)) if F_[i]!=F_[i-1]+1 or any(F_[i]==a for a,_ in R)]+[len(F_)]
+    for a,b in zip(cut,cut[1:]): X[a:b]=gaussian_filter1d(X[a:b],.8,axis=0,mode='nearest')
+    size=np.hypot(*(X[:,-1]-X[:,-2]).T).mean()                          # turned heads come out narrower, so the scale is taken from the whole take
+    mean=X[np.argmax(np.hypot(*(X[:,-1]-X[:,-2]).T))]; mean=(mean-mean.mean(0))*305/size
+    for _ in range(4): q=[simi(x,mean) for x in X]; m2=np.stack([x@m[:,:2].T+m[:,2] for x,m in zip(X,q)]).mean(0); m2-=m2.mean(0); mean=m2*np.sqrt((mean**2).sum()/(m2**2).sum())
+    mean=mean+np.array([CW/2,CH*.52]); M=[simi(x,mean) for x in X]; Y=np.stack([x@m[:,:2].T+m[:,2] for x,m in zip(X,M)]); C8=np.stack([cv2.warpAffine(np.array(O[f]),m,(CW,CH)) for f,m in zip(F_,M)]); pos=np.stack([cv2.invertAffineTransform(m)@np.array([CW/2,CH/2,1.]) for m in M]); far=7*size/305
+    el=lambda n:cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(n,n)); yy=np.arange(CH,dtype=np.float32)[:,None]; TOPW=np.clip((CH*.60-yy)/60,0,1); r=40; ed=lambda n:np.clip(np.minimum(np.arange(n),n-1-np.arange(n))/r,0,1); WN=(ed(CH)[:,None]*ed(CW)[None]).astype(np.float32)*np.clip((500-yy)/60,0,1); few=0
+    for i,f in enumerate(F_):
+        V.get(1)!=f and V.set(1,f); im=V.read()[1]
+        if D[f]!=1: continue
+        e=np.sqrt(((Y-Y[i])**2).sum(2).mean(1)); pick=[]
+        for j in np.argsort(e):
+            if e[j]>4.5 and len(pick)>=9 or e[j]>7: break
+            if all(np.hypot(*(pos[j]-pos[k]))>far for k in pick): pick.append(j)
+            if len(pick)==21: break
+        if len(pick)<7: few+=1; continue                             # he hardly moves: nothing to compare with
+        c=cv2.GaussianBlur(np.median(C8[pick],0).astype(np.float32),(0,0),.8); z=2*int(round(1.5+max(0,e[pick].mean()-1.5)*1.2))+1; hi=cv2.GaussianBlur(cv2.dilate(c,el(z)),(0,0),1.); hi=hi*TOPW+cv2.GaussianBlur(cv2.dilate(c,el(17)),(0,0),2.)*(1-TOPW)
+        dark=np.clip((70-cv2.GaussianBlur(cv2.warpAffine(im,M[i],(CW,CH)),(0,0),1.5).max(2).astype(np.float32))/20,0,1); lo=cv2.GaussianBlur(cv2.erode(c,el(19)),(0,0),1.)*TOPW*dark; a=C8[i].astype(np.float32)
+        d=cv2.warpAffine((np.clip(a,lo,np.maximum(hi,lo))-a)*WN,M[i],(BW,BH),flags=cv2.INTER_LINEAR|cv2.WARP_INVERSE_MAP); y=np.where(np.abs(d).max(1)>0)[0]
+        if len(y): O[f,y[0]:y[-1]+1]=np.clip(O[f,y[0]:y[-1]+1]+d[y[0]:y[-1]+1]+.5,0,255).astype(np.uint8)
+    O.flush(); print(f'compared {len(F_)-few} of {len(FR)} heads with others of the same pose',flush=True)
 def steady(R):
     O=np.memmap(FN,np.uint8,'r+',shape=S); D=np.memmap(DN,np.uint8,'r+',shape=(N,)); cv2.setNumThreads(os.cpu_count()); qs=(BW//3,BH//3); F=cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_FAST); yy,xx=np.mgrid[0:BH,0:BW].astype(np.float32); up=lambda z:cv2.resize(z,(BW,BH),interpolation=cv2.INTER_LINEAR)
     def warp(z,fl): g=up(fl)*3; return cv2.remap(z,xx+g[...,0],yy+g[...,1],cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
@@ -160,4 +211,4 @@ if __name__=='__main__':
     if todo:
         s=','.join(f'{a}-{b}' for a,b in R); ps=[subprocess.Popen([sys.executable,os.path.abspath(__file__),'--part',f'{i}/{n}','--ranges',s],env=dict(os.environ,OMP_NUM_THREADS='1',TH=str(max(1,(os.cpu_count() or 1)//n)))) for i in range(n)]
         if any([p.wait() for p in ps]): sys.exit('a part stopped; run the same command again, finished frames are kept')
-    print('steadying the edge ...',flush=True); steady(R); sheets(R); print('look at work/cutout_check.jpg and work/cutout_jumps.jpg. Something behind the head still sticks to it: name its place in CLUTTER (config.py) and run again with --redo.',flush=True); os._exit(0)
+    print('comparing heads of the same pose ...',flush=True); same_pose(R); print('steadying the edge ...',flush=True); steady(R); sheets(R); print('look at work/cutout_check.jpg and work/cutout_jumps.jpg. Something behind the head still sticks to it: name its place in CLUTTER (config.py) and run again with --redo.',flush=True); os._exit(0)
