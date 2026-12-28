@@ -1,23 +1,21 @@
 #!/usr/bin/env bash
 # Creates a ready-to-run edit project from the skill's template.
-#   bash scripts/new_project.sh <new folder> [display font] [text font]
-# A font is a file path, or the name of a bundled one: shadhinata, tatsama, unbangla.
-# Without names: Shadhinata + Alinur Tatsama (the original look), or UN Bangla when those two are not installed.
+#   bash scripts/new_project.sh <new folder> [headline font] [small-line font] [Latin font]
+# Without fonts: UN Bangla for Bangla and Bebas Neue for English, both bundled (SIL Open Font License).
+# A font is a file path, or unbangla / bebas for a bundled one. With only a headline font, the small lines use the same one.
 set -euo pipefail
-HERE="$(cd "$(dirname "$0")/.." && pwd)"; DST="${1:?usage: new_project.sh <folder> [display font] [text font]}"
+HERE="$(cd "$(dirname "$0")/.." && pwd)"; DST="${1:?usage: new_project.sh <folder> [headline font] [small-line font] [Latin font]}"
 FT="$HERE/assets/fonts"
-font(){ case "$(echo "$1" | tr 'A-Z' 'a-z')" in
-  shadhinata) f="$FT/lipighor/Shadhinata.ttf";; tatsama|alinurtatsama) f="$FT/lipighor/AlinurTatsama.ttf";; unbangla|un-bangla|"un bangla") f="$FT/UNBangla-Bold.ttf";; *) f="$1";; esac
-  [ -f "$f" ] || { echo "font not found: $1 (Shadhinata and Alinur Tatsama are not bundled, see assets/fonts/lipighor/README.md)" >&2; exit 1; }; realpath "$f"; }
-if [ -f "$FT/lipighor/Shadhinata.ttf" ]; then D1=shadhinata; D2=tatsama; else D1=unbangla; D2=unbangla; fi
-[ -n "${2:-}" ] && D1="$2" && case "$2" in [Uu][Nn]*[Bb]angla) D2=unbangla;; esac
-FS="$(font "$D1")"; FX="$(font "${3:-$D2}")"
+font(){ case "$(echo "$1" | tr 'A-Z' 'a-z' | tr -d ' _-')" in
+  unbangla) f="$FT/UNBangla-Bold.ttf";; bebas|bebasneue) f="$FT/BebasNeue-Regular.ttf";; *) f="$1";; esac
+  [ -f "$f" ] || { echo "font not found: $1" >&2; exit 1; }; realpath "$f"; }
+FS="$(font "${2:-unbangla}")"; FX="$(font "${3:-${2:-unbangla}}")"; FL="$(font "${4:-bebas}")"
 [ -e "$DST/scenes.py" ] && { echo "$DST already holds a project"; exit 1; }
 mkdir -p "$DST"; cp -r "$HERE/assets/template/." "$DST/"; cp -r "$HERE/assets/sfx" "$DST/sfx"; mkdir -p "$DST"/{fonts,work,clips/raw,photos/raw,logos,models,ui}
-cp "$FT"/BebasNeue-Regular.ttf "$DST/fonts/"; cp "$FS" "$DST/fonts/display-bangla.ttf"; cp "$FX" "$DST/fonts/text-bangla.ttf"; echo "fonts: $(basename "$FS") for headlines, $(basename "$FX") for small lines"; cd "$DST"
+cp "$FS" "$DST/fonts/display-bangla.ttf"; cp "$FX" "$DST/fonts/text-bangla.ttf"; cp "$FL" "$DST/fonts/latin.ttf"; echo "fonts: $(basename "$FS") for headlines, $(basename "$FX") for small lines, $(basename "$FL") for English"; cd "$DST"
 if ! ls fast.so >/dev/null 2>&1; then gcc -O3 -march=native -ffast-math -shared -fPIC -o fast.so fast.c -lm; fi
-miss=""; for m in numpy cv2 PIL scipy regex onnxruntime; do python3 -c "import $m" 2>/dev/null || miss="$miss $m"; done
-[ -n "$miss" ] && echo "install first: pip install$(echo "$miss" | sed 's/cv2/opencv-python-headless/;s/PIL/pillow/')   (add --break-system-packages if pip asks)"
+miss=""; for m in numpy cv2 PIL fontTools scipy regex onnxruntime mediapipe; do python3 -c "import $m" 2>/dev/null || miss="$miss $m"; done
+[ -n "$miss" ] && echo "install first: pip install$(echo "$miss" | sed 's/cv2/opencv-python-headless/;s/PIL/pillow/;s/fontTools/fonttools/')   (add --break-system-packages if pip asks)"
 python3 - <<'P' || echo "Pillow has no RAQM layout engine: Bangla conjuncts will break. Reinstall pillow from PyPI."
 from PIL import features; import sys; sys.exit(0 if features.check('raqm') else 1)
 P
