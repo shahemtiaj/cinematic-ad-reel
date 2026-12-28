@@ -4,19 +4,21 @@ Contents: 1 Before every delivery · 2 Running a correction round · 3 What was 
 
 ## 1. Before every delivery
 
-Automatic: `python3 tools/qa.py file.mp4` checks size, frames, colour tags, black and frozen pictures, loudness, peak, lengths, and lists every text that is not complete at least 0.1 s before its shot is covered.
+Automatic: `python3 tools/qa.py file.mp4` checks size, frames, colour tags, black and frozen pictures, loudness, peak, lengths. It lists every text that is not complete at least 0.1 s before its shot is covered, every word, box or name plate that leaves the safe zone in any scene, and line gaps that look too wide. `python3 tools/qa.py --layout` does the word and layout part without a video, in about two minutes: run it before rendering. No line with CHECK may remain. Lines with `look` are hints: judge them by eye (text on a colour bar is measured to its letters and shows a larger gap).
 
-By eye, on `work/qa_ends.jpg`, `work/qa_safe.jpg` and a full contact sheet:
+By eye, on `work/qa_ends.jpg` (safe zone drawn in) and a full contact sheet:
 
 - [ ] every word spelled as in the script, all conjuncts correct
-- [ ] all English in Bebas Neue capitals, nowhere a Latin letter from the Bangla font
+- [ ] all English in capitals of the Latin face, nowhere a Latin letter from the Bangla font
 - [ ] small line sits right on the big line in every caption, without covering a hook (ি ী ট)
 - [ ] every picture passes the literal test (`references/broll.md`)
 - [ ] no caption over a face, no number half behind the edge
 - [ ] equal boxes, equal margins; measure in pixels when in doubt
-- [ ] cut-out clean around hair and hands, no green or grey rim, no hole
+- [ ] logos, screens and pointers that must be read lie inside the zone too (the check only measures text)
+- [ ] dashed boxes closed at all four corners, text centred
+- [ ] every name on screen is really said
+- [ ] `prep/6_cutout.py` has run; two or three heads looked at in full size: ears, beard and hair whole, no rim, nothing from the room on the head
 - [ ] nothing from the rejected list in `references/style.md`
-- [ ] call to action inside the safe zone in the last three seconds
 - [ ] no wrong take flashing at a segment border: look at the first and last two frames of each presenter shot
 - [ ] presenter alive until the last frame
 
@@ -45,6 +47,20 @@ Lesson: literal pictures, margins, platform rules; and precise, provable small e
 
 **v4, approved.**
 
+**Second ad (cyber security, 97.6 s, 50 shots), v1, 14 comments.** The first version already followed everything above, so these are the finer points:
+
+| Comment | Cause | Now |
+|---|---|---|
+| "The line gap is too much" (twice) | baselines placed by eye, 76 and 91 px of air between capitals | `settle`, 24 px measured on the letters |
+| "Follow the safe zone rule for all videos" | only the call to action was inside | everything readable in every scene; measured by `qa.py --layout` |
+| "Box corner" (seven times) | one dash pattern running round the box ended anywhere | corner pieces, whole dashes per side |
+| "Text alignment inside the box" (twice) | padding from font size | padding from the painted letters, centred on their body |
+| "Background removal" (three times) | video matting alone, with a dark object behind the head, plus a white outline that showed every fault | `prep/6_cutout.py`, no outline |
+| "You don't need to add this in every video" | the orange poster of the first ad used again in the middle | a new idea for the product name each time |
+| "He is not saying CPENT" | name taken from the script | names from the transcript only |
+
+Lesson: a comment on one shot is nearly always about a whole class. "Box corner" at one second means every box; look for all of them, fix the building block, not the scene. And what was approved once is not a template: repeat the quality, not the picture.
+
 Add the next project's corrections here in the same form.
 
 ## 4. Technical lessons
@@ -52,7 +68,9 @@ Add the next project's corrections here in the same form.
 - **Late words**: if a word is spoken right at the cut, show it up to 0.25 s early, or move the cut a few frames later. Never let the transition eat it.
 - **Wrong frame at a cut**: scenes are drawn a few frames past their segment during transitions. Clamp with `min(f,lastf(label))`.
 - **Matting**: feed the first frame of each segment four times before recording, otherwise the person fades in. Matte per segment, never across a cut.
-- **Edge colour**: the cut-out's rim is desaturated towards the cool room (`Face` does it), otherwise the old room glows around him.
+- **Edge colour**: half-transparent edge pixels still carry the old room. `clean_edge` rebuilds their colour from the solid person next to them; without it a red shelf glows round his hair.
+- **A thing right behind the head** (an award, a lamp, a dark shelf) sticks to every general background-removal model. Painting it over first takes bites out of the beard. A model that knows hair, face and clothes as classes ignores it; the hair-detail model then only sees a narrow band.
+- **Moving footage up** leaves an empty edge at the bottom; `foot(dy=)` zooms just enough to cover it.
 - **Noise reduction** ate consonants on phone speech. EQ and light compression were enough.
 - **Zoom blur** needs enough samples or it shows as ghost copies.
 - **Screen tracking**: fit lines to edges, not corners; ignore covered parts; when an edge leaves the frame, continue from the measured edge lengths; choose the part of the clip where all edges are visible.

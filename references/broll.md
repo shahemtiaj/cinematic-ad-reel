@@ -13,6 +13,8 @@ Two that the client sent back:
 
 Others that passed: a line of code moving on a screen for testing, a hooded person at a code screen for security, server racks for VPS, a rocket launch for deployment, a smiling student with headphones for live classes, hands on a laptop full of code for "build it yourself".
 
+From the second ad: code screens for "AI driven cyber security", a focused analyst with a headset for "ethical hacking" (a hooded person means the attacker, not the student), a laptop with a teacher in a video call for "live online course", a phone with an API response for "API", a login that breaks for "SQL injection".
+
 Metaphors are fine when everybody knows them (rocket for deployment). When in doubt, show the real tool on a real screen.
 
 People in the clips should fit the audience. For a Bangladeshi course: South Asian students and offices first.
@@ -24,6 +26,8 @@ People in the clips should fit the audience. For a Bangladeshi course: South Asi
 - No photos of public figures, no film stills, no other creators' videos.
 - When a site asks for proof of being human, stop and use another source or ask the user to download. Do not try to get around it.
 - Write down id, page and author for each clip in `clips/SOURCES.md`.
+
+**Think of the caption while choosing.** It stands between y 650 and 1240 (or 286 and 800 when it hangs from the top), so the face, the screen or the hands must fit into the free part. Clips with the subject in the upper half are worth more. A subject in the middle can be moved: crop position in `prep/clips.py`, then `dy` in `foot()`.
 
 Choose vertical, or horizontal 4K that survives a 9:16 crop. After the crop there should be at least 1000 px of height, better 1900.
 
@@ -39,6 +43,7 @@ Check each result in a preview at the start, the middle and the end of the shot.
 
 1. Find footage where the screen is plain and bright and at least three of its edges stay in frame. Green or white screens are ideal. A slow camera is easier than a static one with reflections.
 2. Build the UI in `ui/screens.html` in the proportions of that screen, `python3 tools/shot.py ui/screens.html`. Few, big elements: it will be seen small, for two seconds.
+   Helpers for `ui=`: `appear` rows one by one, `bubbles` a chat, `seq` whole pages after each other, `lines` a terminal that prints. `big=1.007` hides a bright rim of the old screen.
 3. `prep/screen.py frames`, `track`, `comp`. Look at every check picture. If the track wobbles, tighten `spans` so they avoid fingers and rounded corners, or start from a frame (`i0`) where all edges are sharp.
 4. In the scene use `<name>_c`. Pick the crop so the text on the screen is readable.
 

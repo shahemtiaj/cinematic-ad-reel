@@ -9,11 +9,12 @@ FACE={'a':(.50,.38)}              # face centre in each raw clip, as a fraction 
 BASE_W=1620                       # presenter footage is stored at this width: 1620 for 4K sources, 1080 for 1080p sources
 GRADE="curves=all='0/0 0.12/0.08 0.5/0.52 0.82/0.875 1/1',eq=saturation=1.02,unsharp=5:5:.45"     # ffmpeg grade for the presenter
 TAIL=None                         # ('a',93.30,.78,2.6,52) = clip, start, seconds, slow-down, frames: a held pose after the last word
+CLUTTER={}                        # only if a thing behind the head sticks to the cut-out (an award, a lamp): {'a':[(x0,y0,x1,y1)]} as fractions of the raw frame; prep/6_cutout.py is stricter there
 
 # ---- type. S = heavy Bangla display face, T = clean Bangla text face, LATIN = every English word, set in capitals
 FONT_S=P('fonts','display-bangla.ttf')
 FONT_T=P('fonts','text-bangla.ttf')
-FONT_LATIN=P('fonts','BebasNeue-Regular.ttf')
+FONT_LATIN=P('fonts','latin.ttf')      # Bebas Neue unless the user chose another
 LATIN_SCALE=None                  # None = measured for each Bangla face, so the capitals meet its top bar; or a number such as .965
 
 # ---- brand
@@ -35,5 +36,5 @@ MUSIC='music_bed.mp3'
 # ---- output
 FPS=30
 END=None                          # seconds; None = end of the footage plus the tail
-SAFE=(65,269,1015,1248)           # Meta's Reels ad zone on 1080x1920: 14% top, 35% bottom, 6% each side (x0,y0,x1,y1)
+SAFE=(65,269,1015,1248)           # Meta's Reels ad zone on 1080x1920: 14% top, 35% bottom, 6% each side (x0,y0,x1,y1). Every caption, logo, list and button in every scene stays inside
 LOUDNESS=-13.6
