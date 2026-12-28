@@ -5,7 +5,7 @@
 | Transition | Looks like | Use it for | Sound (automatic) |
 |---|---|---|---|
 | `leak` | warm light spills over the frame for about 0.4 s | back to the presenter, new chapter | airy whoosh, soft boom, sparkle |
-| `circle` | a small dot bounces and opens into the next picture | a playful reveal, twice per video at most | three ticks, reverse swish, boom |
+| `circle` | a small dot bounces and opens into the next picture | a playful reveal, twice per video at most. Put the dot where no caption stands, for example `('circle',540,1540)` | three ticks, reverse swish, boom |
 | `curve` | a big curved sheet drops over the shot | into a designed scene or a device shot | swoosh, deep whoosh, thud |
 | `up` | the same, rising from below | into the closing poster | same |
 | `push` | the old scene is carried up, the new one follows | contrast, list | swoosh, panel, thud |
@@ -17,7 +17,7 @@
 
 These were rebuilt from the user's reference videos frame by frame. With a different reference, look at its transitions with `tools/refs.py zoom` and adjust or add one; put the sound that belongs to it into `sound.py`.
 
-Order them so that neighbours differ. The example's order is in `CUTS` at the end of `examples/course_ad_scenes.py`.
+Order them so that neighbours differ. The orders of two finished ads are in `CUTS` at the end of `examples/course_ad_scenes.py` and `examples/security_ad_scenes.py`.
 
 ## Cues from scenes
 

@@ -7,9 +7,10 @@ All commands run inside the project folder made in step 0.
 ## 0. Set up
 
 ```bash
-bash <skill>/scripts/new_project.sh reel                        # the default fonts
-bash <skill>/scripts/new_project.sh reel unbangla               # UN Bangla for everything
-bash <skill>/scripts/new_project.sh reel "path/a.ttf" "path/b.ttf"   # the client's own
+python3 <skill>/scripts/check_fonts.py "<the user's folder>"               # which fonts are there, do they work
+bash <skill>/scripts/new_project.sh reel                                  # UN Bangla + Bebas Neue, bundled
+bash <skill>/scripts/new_project.sh reel "headline.ttf" "small.ttf"       # the user's Bangla fonts, Bebas Neue for English
+bash <skill>/scripts/new_project.sh reel unbangla unbangla "latin.ttf"    # another face for English
 cd reel
 ```
 
@@ -17,7 +18,17 @@ The script copies the template, sounds and fonts, compiles `fast.c` for this mac
 
 Fill `config.py`: raw clips with short names, brand colour, site, the small line above the site, logo and badge paths, `BASE_W` (1620 for 4K sources, 1080 for 1080p).
 
-Fonts: UN Bangla Bold is bundled and used when nothing else is given. If the user has put Shadhinata and Alinur Tatsama into `assets/fonts/lipighor/`, those become the default pair. If the project has its own fonts folder, those fonts win: pass the file paths. Preview a hard line early, for example "ইঞ্জিনিয়ারিং স্ট্রাটেজি ক্লাসের ব্যবহারকারী, ২৬টি AI Project".
+**Fonts.** `check_fonts.py` answers with one of three results:
+
+| Result | What to do |
+|---|---|
+| no fonts (exit code 3) | use UN Bangla + Bebas Neue from the skill, no question needed |
+| usable fonts (0) | tell the user what was found, show `font_check/font_check.jpg`, suggest UN Bangla + Bebas Neue for the best result, let the user choose |
+| fonts, but none usable (4) | say why in plain words (old Bijoy/ANSI font, conjuncts do not join, letters missing), use the bundled pair |
+
+Why the pair is suggested: UN Bangla is heavy, clean and holds all conjuncts; Bebas Neue is narrow, so long English words stay large; and sizes, line gaps and boxes were set with Bebas Neue capitals. Other faces work, because the engine measures them, but look at more stills. A light Bangla font is for the small lines only. When the user has clearly named the fonts for the job, use them and mention the suggestion only once.
+
+Preview a hard line early, for example "ইঞ্জিনিয়ারিং স্ট্রাটেজি ক্লাসের ব্যবহারকারী, ২৬টি AI Project".
 
 Brand: with only a website, open it, take the real logo and read the colour from the logo pixels or the CSS. Check the colour on dark and on white. Set `CAPTION_STOPS=None` for a colour other than the example's orange, preview, then tune the five stops by hand until the top is light, the middle glows and the bottom is the pure brand colour. Render the round badge and other small pieces from `ui/screens.html` with `python3 tools/shot.py ui/screens.html`.
 
@@ -66,11 +77,17 @@ Needs `faster-whisper torch torchaudio uroman` (CPU builds are fine). For other 
 ```bash
 python3 prep/3_base.py              # cuts and grades, handles phone HDR
 nohup python3 prep/4_matte.py > work/matte.log 2>&1 &      # about 1 s per frame on two cores: start it before anything else needs doing
+# later, when scenes.py stands (step 8):
+nohup python3 prep/6_cutout.py > work/cutout.log 2>&1 &    # the real cut-out, only for frames the scenes show, about 3 s each
 ```
+
+The first one is a rough mask, enough to place things. The second makes the edge that is delivered: three models vote on body and hands, a hair-detail model works along the outline of the head, and the edge is steadied over time. The engine switches over by itself, frame by frame. **Never deliver with the rough mask**: background removal was commented on three times in the second ad, always for the ear, the beard and the hair.
 
 Look at `work/matte_check.jpg` (green must be clean around hair, hands and chair) and copy the printed `FACE` line into `config.py` when the presets are off. `TAIL` gives the presenter 1-2 s more life after the last word (slow motion of the last seconds), so the closing screen does not freeze.
 
-If you change `segments.py` later, run 3, 4 and 5 again. Finished segments are only skipped when nothing about them changed.
+Check `work/cutout_check.jpg` (all shots on flat brand colour) and `work/cutout_jumps.jpg` (the frames whose outline changes most; normally just hands coming into the picture), then look at two or three heads at full size. If an object behind the head sticks to it, give its place in `CLUTTER` and run `6_cutout.py --redo`.
+
+If you change `segments.py` later, run 3, 4, 5 and 6 again. Finished segments are only skipped when nothing about them changed; 6 keeps finished pieces even when they move.
 
 The grade in `GRADE` is mild on purpose: a little contrast, no colour cast. The strong mood comes later from the re-lit room behind the presenter.
 
@@ -87,8 +104,9 @@ python3 prep/5_voice.py --check
 Write a table before building: time, spoken words, picture, caption (small line / big line), transition into it. Rules of thumb:
 
 - One idea per shot, 1.0-2.5 s; long lists get one scene with rows that arrive on their words.
-- The example ad: 36 shots in 75.7 s, 2.1 s on average, the shortest 0.7 s, the topic list 4.8 s. The presenter is on screen a bit over a third of the time, and always at the hook, the brand name, the turn and the call to action. Up to eight short footage shots in a row worked in between, because each one showed something new.
+- The first example ad: 36 shots in 75.7 s, 2.1 s on average, the shortest 0.7 s, the topic list 4.8 s. The presenter is on screen a bit over a third of the time, and always at the hook, the brand name, the turn and the call to action. Up to eight short footage shots in a row worked in between, because each one showed something new.
 - Two or three designed moments that are not footage: a flat brand poster with the product name, a light scene (logo grid, square picture with guides), a wall of tiles.
+- Only what he says: check every name on the shot plan against the transcript, not against the script or the website. One certificate from the script that he skipped had to come out again.
 - The big line is the one word a viewer must remember. Everything else is the small line or stays unsaid on screen.
 - Mark where footage must be found, and what must be visible in it.
 
@@ -111,7 +129,8 @@ Write `scenes.py` from the recipes in `references/scenes.md`. After each scene:
 ```bash
 python3 preview.py work/p.jpg 6.0 6.4 6.9 7.3            # stills
 python3 preview.py work/p.jpg 7.2-7.7                    # every frame of a transition
-python3 preview.py work/p.jpg 72.0 74.9 --safe           # safe zone
+python3 preview.py work/p.jpg 72.0 74.9 --safe           # with the safe zone drawn: use it for every scene, not only the last
+python3 tools/qa.py --layout                             # measures every word of every scene against the zone and the line gaps
 ```
 
 Open the picture each time. Questions to ask of every still: is it clear what this is about, is the biggest thing the most important word, does the caption touch a face, is anything half-finished, does it look like a template?
@@ -131,7 +150,7 @@ python3 render.py "work/v1.mp4" mix.wav
 python3 tools/qa.py "work/v1.mp4"
 ```
 
-About 0.2 s per frame and core: a 75 s reel takes 4-5 minutes on two cores. Run it in the background when it is longer than the shell limit. Then look at `work/qa_ends.jpg` (last clean frame of every shot: every caption complete?) and `work/qa_safe.jpg`, and go through the video once in a contact sheet with `tools/refs.py sheet`.
+About 0.2 s per frame and core: a 75 s reel takes 4-5 minutes on two cores. Run it in the background when it is longer than the shell limit. Then look at `work/qa_ends.jpg` (last clean frame of every shot with the safe zone: every caption complete, everything inside?), and go through the video once in a contact sheet with `tools/refs.py sheet`.
 
 ## 11. Deliver
 
@@ -143,7 +162,8 @@ See `references/qa-corrections.md`. In short: list every comment, change those t
 
 ## Time and machine notes
 
-- Two cores and no graphics card are enough. Longest steps: listening (about 30 s per sentence), cut-out (about 1 s per frame, so 30-40 minutes for a 75 s reel) and finding footage.
+- Two cores and no graphics card are enough. Longest steps: listening (about 30 s per sentence), rough mask (about 1 s per frame, 30-40 minutes for a 75 s reel), final cut-out (about 3 s per frame that shows him, 45 minutes for 950 frames) and finding footage.
 - Render in parallel parts; `render.py` does this. Do not run the cut-out and a render at the same time.
-- Memory: 4K takes are read by ffmpeg only; Python sees 1620x2880 at most.
+- Memory: 4K takes are read by ffmpeg only; Python sees 1620x2880 at most. The final cut-out needs about 1.6 GB per worker and picks their number itself. Larger background-removal models (the full BiRefNet family) do not fit into 8 GB.
+- Disk: `work/alpha.u8` takes 4.7 MB per finished frame, about 5 GB for a whole reel.
 - Long jobs: run them in the background, look at the log, and continue with footage or scenes meanwhile.

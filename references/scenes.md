@@ -1,8 +1,10 @@
 # Scene recipes
 
-Contents: 1 How to pick · 2 Hook · 3 Naming tools · 4 Footage with a headline · 5 Demand line · 6 "Not the same thing" split · 7 Brand name · 8 Product poster · 9 Topics: footage, logo grid, list · 10 Prompt bar · 11 App or chat on a real screen · 12 Loop behind the presenter · 13 Number behind a head · 14 Wall of projects · 15 What you get: square · 16 Objection and answer · 17 From user to builder · 18 Call to action · 19 Closing poster
+Contents: 1 How to pick · 2 Hook · 3 Naming tools · 4 Footage with a headline · 5 Demand line · 6 "Not the same thing" split · 7 Brand name · 8 Product poster · 9 Topics: footage, logo grid, list · 10 Prompt bar · 11 App or chat on a real screen · 12 Loop behind the presenter · 13 Number behind a head · 14 Wall of projects · 15 What you get: square · 16 Objection and answer · 17 From user to builder · 18 Call to action · 19 Closing poster · 20 Certificates or partners in cells
 
-The code is shortened from `examples/course_ad_scenes.py`, where every scene is complete. Times such as `T` stand for real seconds.
+The code is shortened from `examples/course_ad_scenes.py` (first ad) and `examples/security_ad_scenes.py` (second ad, newest layout rules), where every scene is complete. Times such as `T` stand for real seconds.
+
+For every recipe: readable things stay inside the safe zone. Captions over the presenter hang from `TOP`, captions over footage stand on `BOT`, lines of a block are 24 px apart. See "Placing" in `references/engine.md`.
 
 ## 1. How to pick
 
@@ -24,8 +26,8 @@ A bolt of light runs through the frame and turns his real room into the dark fil
 ```python
 def s_hook(d,t,f):
     f=min(f,lastf('hook')); F=relight(d,t,f,lerp(1.04,1.20,eo(t/.5,2.5))+.035*ramp(t,.5,2.2),px=lerp(0,-70,eio(ramp(t,1.42,1.75))))
-    A=C('hook',lambda:(cap('আগামী দিনের','AI Engineer',ws('hook',0,1),w('hook',2),462,big=250,maxw=900,small=92),Label('হতে চান?',bg=OR,fg=(255,255,255),size=74),ev('label',w('hook',4),1)))
-    A[1].draw(d,850,868,t,w('hook',4)); F.person(d,.9*ramp(t,.25,.5)); shade(d,top=.55*io(t,0,.4),th=.36); A[0].draw(d,t)
+    A=C('hook',lambda:(cap('আগামী দিনের','AI Engineer',ws('hook',0,1),w('hook',2),0,big=250,maxw=880,small=92).top(TOP),Label('হতে চান?',bg=OR,fg=(255,255,255),size=74),ev('label',w('hook',4),1)))
+    A[1].draw(d,826,868,t,w('hook',4)); F.person(d); shade(d,top=.55*io(t,0,.4),th=.36); A[0].draw(d,t)
 ```
 
 `relight` counts from 0, so it belongs at the very start of the video.
@@ -36,15 +38,19 @@ He says three names; a white plate with the real logo snaps in on each name, lef
 
 ## 4. Footage with a headline
 
-The work horse. Clip with a slow push, dark run-off, caption in the lower third or upper third depending on where the subject is.
+The work horse. Clip with a slow push, a dark band, and the caption standing on the bottom edge of the safe zone (or hanging from its top when the subject is low). The subject belongs above the caption: move it with `dy`.
 
 ```python
-def s_team(d,t,f):
-    foot(d,'team',f,F_(12.62),t,12.5,13.7,1.10,1.02); shade(d,top=.95,th=.50); shade(d,bot=.5,bh=.25)
-    C('tm',lambda:cap(None,'Tech Industry',0,ws('biz',5,6),470,big=330,box=False,mode='word',maxw=960)).draw(d,t)
+def s_finance(d,t,f):
+    foot(d,'finance',f,F_(4.06),t,4.0,5.5,1.0,1.10,dy=-170)
+    A=C('h4',lambda:settle([cap('এবং','Financial',3.95,w('hook',8),0,big=390,box=False,side='l',maxw=930,small=110,stag=.035),
+                            tx('System','S',300,540,0,'c','od','word',w('hook',9),maxw=930)],BOT))
+    base(d,A,rise=230); shade(d,top=.45,th=.2); [x.draw(d,t) for x in A]
 ```
 
-Alternate the caption side and height between neighbours. Alternate `z` in and out. A long word may be brought forward if the shot is short.
+At the top instead: `settle_top([...],TOP)` with `shade(d,top=.93,th=.6)`.
+
+Alternate the side of the small line and the push direction between neighbours, and put a caption at the top now and then. Alternate `z` in and out. A long word may be brought forward if the shot is short.
 
 ## 5. Demand line
 
@@ -58,9 +64,24 @@ First full-frame: a phone with a chat ("using AI"). On the second half of the se
 
 Presenter, light streak around him, on the name his silhouette flickers in brand colour for ten frames, then he is back. Caption: small word, the name typed letter by letter, a third line below. `arcline`, `sil`, `ev('arc',..)`, `ev('strobe',..)`. Use the strobe at most twice per video.
 
-## 8. Product poster
+## 8. The product name in the middle of the ad
 
-Curve transition into a flat brand field. Logo in ink, two-line title at equal width, he rises in front of it and overlaps the lower line a little, then an ink band wipes in with the second name. `poster`, `logo`, `lockup`, `pface`, `drop`, `band`. The starter's `s_poster` is complete.
+Every video needs a moment where the name is complete on screen. **Do not use the orange poster for it again**: after two videos with the same poster the client asked for something else. Choose a form this client has not had yet:
+
+- **Build-up over real shots** (second ad): three footage shots, each fitting the words just spoken, cut with a shutter; the name grows line by line on top and stays; the last line sits on a brand bar.
+
+```python
+def s_course(d,t,f):
+    t1=w('brand',12)+.02; t2=w('brand',15)-.06; i=(t>=t1)+(t>=t2); n,a,b=(('c_ai',T0,t1),('c_eth',t1,t2),('c_live',t2,T1))[i]
+    foot(d,n,f,F_(a),t,a,b+.1,1.0,1.08); shade(d,top=.93,th=.60); shade(d,bot=.35,bh=.3)
+    buildup('crs',[('AI Driven',ws('brand',8,9),'w',150,700),('Cyber Security',ws('brand',10,11),'od',400,930),('Ethical Hacking',ws('brand',13,14),'od',400,930)],
+            ('Live Online Course',ws('brand',15,16,17)))(d,t)
+```
+
+- **Behind his head**: huge lines between his room and his cut-out, a last word on the dark band below (`s_name` in the starter, `s_27` in the second example). Needs no footage.
+- **On a real device**: the course page or a certificate on a laptop screen (recipe 11).
+
+The poster itself, for the closing screen or a client who never had one: curve transition into a flat brand field. Logo in ink, two-line title at equal width, he rises in front of it and overlaps the lower line a little, then an ink band wipes in with the second name. `poster`, `logo`, `lockup`, `pface`, `drop`, `band`. Complete in `examples/course_ad_scenes.py`.
 
 ## 9. Topics
 
@@ -111,10 +132,22 @@ Presenter from closer, caption "আজই / ভর্তি হন" on its words
 
 Rises from below over the last sentence:
 
-1. brand poster, logo at y 306, product name as two big lines on the spoken words
+1. brand poster, logo at y 306 (its top edge just inside the zone), product name as two big lines on the spoken words
 2. the title closes up into one line at the top while an ink band rises to y 884-1264
 3. in the band: the action in large Bangla, one line of facts from the script, the address bar typing itself
 4. a cursor flies in and clicks, the bar turns brand colour, a success sound
 5. he stands behind the band and keeps moving until the last frame
 
 All of 1-4 lies between y 269 and 1248. `s_end` in the example, a simpler one in the starter. Only facts from the script; no invented discounts, dates or student numbers.
+
+The hair line belongs about 10 px below the title (`pface(...,title.bb[3]+10,...)`): hair over the letters makes the name hard to read.
+
+## 20. Certificates or partners in cells
+
+Short names said quickly (OSCP, CRTO, CRTP, PNPT, CEH): light stage, title at the top, cells of one size, the spoken one filled with brand colour. Five names stand three above and two centred below, never five in a six-cell grid with a hole. Only the names he really says.
+
+```python
+def s_grid(d,t,f):
+    stage(d,t); C('gr',lambda:settle_top([cap('সাথে থাকছেন আমাদের','Mentor',-9,T,0,big=300,light=True,maxw=900,small=92)],TOP))[0].draw(d,t)
+    cells(d,t,'ce',C('cet',lambda:[[('OSCP',w('ment',3)),('CRTO',w('ment',4)),('CRTP',w('ment',5))],[('PNPT',w('ment2',0)),('CEH',w('ment2',2))]]),656,1240,T,cw=316)
+```
