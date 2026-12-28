@@ -45,6 +45,8 @@ Scenes are pure functions of time, so any frame can be drawn alone and in any or
 | `settle([a,b,...],BOT,gap=24)` | stacks lines upwards from the bottom edge, exactly 24 px of air between the painted letters. Returns the list |
 | `settle_top([a,b,...],TOP,gap=24)` | the same downwards |
 | `snug([a,b,...],BOT)`, `snug([...],top=TOP)` | the tightest stack: distances from letter to letter, small caption lines included. First choice for captions without a dashed box |
+| `pocket(big,small,smin=None,zone=None)` | drops a small line into the space between the tall strokes of a big one and returns it; `cap` calls it by itself (`tuck=False` to stop it) |
+| `pockets(big,[(text,times,(from,to)),...])` | several small words, each in its own pocket; `(0,.46)` = left part of the big line. Returns the list; draw it together with the big line |
 | `near(fixed,moving,gap,below)` | moves one block to another until the nearest letters are `gap` apart |
 | `x.ink()` | top and bottom of what is painted, dashed box included. `x.shift(dy)` moves a line or a block |
 | `base(d,A,op=.92,rise=380,end=.42)` | dark band behind the block `A` over footage. Smaller `rise` keeps more of the picture above clear |
@@ -52,7 +54,7 @@ Scenes are pure functions of time, so any frame can be drawn alone and in any or
 
 Build and place inside one `C(...)`, because `shift` moves the object: `A=C('fin',lambda:settle([cap(...),tx(...)],BOT))`.
 
-Styles: `od` gradient on dark · `ol` gradient on light · `fo` flat brand · `fs` white with a light shadow (posters) · `w` white with glow · `wp` white with shadow · `wh` plain white · `ink` near-black · `gd` silver.
+Styles: `od` gradient on dark · `ol` gradient on light · `fo` flat brand · `fs` white with a light shadow (posters) · `w` white with glow · `wp` white with shadow · `wh` plain white (`wh`, `fs`, `w`, `wp` turn dark by themselves on a bright brand surface) · `ink` near-black · `gd` silver.
 
 `fit(text,'S',width,maxsize)`, `tw(text,'S',size)` measure. `Label(text,bg=,fg=,logo=path,size=92)` is the flat name plate; draw with `.draw(d,cx,cy,t,t0)`. Register its sound with `ev('label',t0,1)`.
 
@@ -118,7 +120,7 @@ Inside a scene, `burn(d,frames since the moment)` gives the same flash for a loo
 
 ## Sprites and raw drawing
 
-`load(path,w=,h=)` a PNG as `Sprite`; `.draw(d,cx,cy,scale,rotation,opacity)`. Direct OpenCV drawing on `d` is fine; colours are then BGR (`BR` brand, `INKB` ink). `L.fillm(d,mask,W*H,B,G,R,256)` fills through a mask, `L.matte(d,front,mask,W*H)` composites, `L.screen(d,layer,W*H*3)` adds light. Arrays passed to `L` must be contiguous uint8.
+`load(path,w=,h=)` a PNG as `Sprite`; `.draw(d,cx,cy,scale,rotation,opacity)`. Direct OpenCV drawing on `d` is fine; colours are then BGR (`BR` brand, `INKB` ink; as RGB: `OR` brand, `ONB` lettering that reads on it, `LIT` its shade for light scenes). `L.fillm(d,mask,W*H,B,G,R,256)` fills through a mask, `L.matte(d,front,mask,W*H)` composites, `L.screen(d,layer,W*H*3)` adds light. Arrays passed to `L` must be contiguous uint8.
 
 ## Pitfalls
 

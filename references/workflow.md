@@ -16,7 +16,7 @@ cd reel
 
 The script copies the template, sounds and fonts, compiles `fast.c` for this machine, fetches the matting model (107 MB, GitHub) and names missing Python packages. If GitHub is blocked, get the file another way and put it into `models/`.
 
-Fill `config.py`: raw clips with short names, brand colour, site, the small line above the site, logo and badge paths, `BASE_W` (1620 for 4K sources, 1080 for 1080p).
+Fill `config.py`: raw clips with short names, brand colour (see below), site, the small line above the site, logo and badge paths, `BASE_W` (1620 for 4K sources, 1080 for 1080p).
 
 **Fonts.** `check_fonts.py` answers with one of three results:
 
@@ -30,7 +30,15 @@ Why the pair is suggested: UN Bangla is heavy, clean and holds all conjuncts; Be
 
 Preview a hard line early, for example "ইঞ্জিনিয়ারিং স্ট্রাটেজি ক্লাসের ব্যবহারকারী, ২৬টি AI Project".
 
-Brand: with only a website, open it, take the real logo and read the colour from the logo pixels or the CSS. Check the colour on dark and on white. Set `CAPTION_STOPS=None` for a colour other than the example's orange, preview, then tune the five stops by hand until the top is light, the middle glows and the bottom is the pure brand colour. Render the round badge and other small pieces from `ui/screens.html` with `python3 tools/shot.py ui/screens.html`.
+**Brand colour.** `BRAND` in `config.py` is empty on purpose. In this order:
+
+1. The user gave a colour: use it, as `(R,G,B)` or `'#RRGGBB'`.
+2. There is a logo or website: open it, take the real logo, `python3 tools/palette.py --logo logo.png` prints its main colours. Use the leading one, not a guess, and tell the user which it is.
+3. Nothing: `python3 tools/palette.py colours.jpg` draws a card for each ready-made colour (caption, label, bar, light scene). Show it and ask: "Which colour is your brand? Pick one of these, or send me your own." Own candidates go on the command line: `python3 tools/palette.py colours.jpg '#E98249' 12,120,220`.
+
+`colors.py` works out the rest: the caption gradient (a dark navy is lifted until it glows on black), a darker shade for light scenes, and dark lettering on bright colours such as lime, yellow or gold. Tune `CAPTION_STOPS` by hand only if a still shows the need: light at the top, glowing in the middle, the pure colour at the bottom. `ROOM` tints the room behind the presenter; the cool blue default suits most colours, a dark green suits lime. Look at one presenter shot and one light scene before building on.
+
+Render the round badge and other small pieces from `ui/screens.html` with `python3 tools/shot.py ui/screens.html`.
 
 Files on the user's computer: raw 4K takes are often 200-400 MB. Copy them into the workspace once and work there.
 

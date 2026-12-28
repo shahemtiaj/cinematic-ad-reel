@@ -66,7 +66,7 @@ Presenter, light streak around him, on the name his silhouette flickers in brand
 
 ## 8. The product name in the middle of the ad
 
-Every video needs a moment where the name is complete on screen. **Do not use the orange poster for it again**: after two videos with the same poster the client asked for something else. Choose a form this client has not had yet:
+Every video needs a moment where the name is complete on screen. **Do not use the brand poster for it again**: after two videos with the same poster the client asked for something else. Choose a form this client has not had yet:
 
 - **Build-up over real shots** (second ad): three footage shots, each fitting the words just spoken, cut with a shutter; the name grows line by line on top and stays; the last line sits on a brand bar.
 

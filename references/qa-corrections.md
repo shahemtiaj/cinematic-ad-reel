@@ -10,7 +10,8 @@ By eye, on `work/qa_ends.jpg` (safe zone drawn in) and a full contact sheet:
 
 - [ ] every word spelled as in the script, all conjuncts correct
 - [ ] all English in capitals of the Latin face, nowhere a Latin letter from the Bangla font
-- [ ] small line sits right on the big line in every caption, without covering a hook (ি ী ট)
+- [ ] small line sits in the pocket of the big word, or right on it where there is none, without covering a hook (ি ী ট)
+- [ ] the colour is the one the user gave or chose; lettering on it reads, dark on bright colours
 - [ ] every picture passes the literal test (`references/broll.md`)
 - [ ] no text, box or name plate on his face or hair; what stands behind his head can still be read; no number half behind the edge
 - [ ] no text on the laptop or phone it talks about, no dashed box on another graphic
@@ -57,7 +58,7 @@ Lesson: literal pictures, margins, platform rules; and precise, provable small e
 | "Box corner" (seven times) | one dash pattern running round the box ended anywhere | corner pieces, whole dashes per side |
 | "Text alignment inside the box" (twice) | padding from font size | padding from the painted letters, centred on their body |
 | "Background removal" (three times) | video matting alone, with a dark object behind the head, plus a white outline that showed every fault | `prep/6_cutout.py`, no outline |
-| "You don't need to add this in every video" | the orange poster of the first ad used again in the middle | a new idea for the product name each time |
+| "You don't need to add this in every video" | the brand poster of the first ad used again in the middle | a new idea for the product name each time |
 | "He is not saying CPENT" | name taken from the script | names from the transcript only |
 
 Lesson: a comment on one shot is nearly always about a whole class. "Box corner" at one second means every box; look for all of them, fix the building block, not the scene. And what was approved once is not a template: repeat the quality, not the picture.
@@ -78,6 +79,17 @@ Lesson: a comment on one shot is nearly always about a whole class. "Box corner"
 Lesson: check every caption against the head, the object in the clip and the other graphics at the first, middle and last frame of the shot, because pushes and nods move things together.
 
 Add the next project's corrections here in the same form.
+
+**Social posts for this skill (six square clips), four rounds.** Smaller work, but these comments hold for every ad:
+
+| Comment | Cause | Now |
+|---|---|---|
+| "Move the text, use this style in every text line" (drawn on three slides) | small word above the tall strokes, an empty pocket beside them | `pocket`: the small word drops in between them |
+| "You used the dashed box for everything" | one good idea on every slide | each shot shows its own idea, a device appears once or twice |
+| "Why is the character not centred" | centred by the ears; a slightly turned head looks off to one side | centre on the middle between the ears and the bridge of the nose, and check with a line down the middle |
+| "This text looks like a beginner made it" | flat black words across the chest | the caption style of the ad, or no words: the effect explains itself |
+| "Why only English" | language guessed from the platform | the language of the audience, Bangla first here |
+| "This colour is boring" | a safe pair chosen without asking | show options, let the user choose |
 
 ## 4. Technical lessons
 
