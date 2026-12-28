@@ -6,7 +6,7 @@ UI=cfg.UI+'/'
 # ---- 1 hook: a bolt of light re-lights the room; name plate behind his shoulder; gradient caption
 def s_hook(d,t,f):
     f=min(f,lastf('hook')); z=lerp(1.04,1.20,eo(t/.5,2.5))+.035*ramp(t,.5,2.2); F=relight(d,t,f,z,px=lerp(0,-70,eio(ramp(t,1.42,1.75))))
-    A=C('hook',lambda:(cap('আগামী দিনের','AI Engineer',ws('hook',0,1),w('hook',2),462,big=250,maxw=900,small=92),Label('হতে চান?',bg=OR,fg=(255,255,255),size=74),ev('label',w('hook',4),1)))
+    A=C('hook',lambda:(cap('আগামী দিনের','AI Engineer',ws('hook',0,1),w('hook',2),462,big=250,maxw=900,small=92),Label('হতে চান?',bg=OR,fg=ONB,size=74),ev('label',w('hook',4),1)))
     A[1].draw(d,850,868,t,w('hook',4)); F.person(d,.9*ramp(t,.25,.5)); shade(d,top=.55*io(t,0,.4),th=.36); A[0].draw(d,t)
 # ---- 2 three name plates with quick camera pans, then a red flash on the turn
 def s_labels(d,t,f):
@@ -65,7 +65,7 @@ def s_brand(d,t,f):
     F=Face(d,f,lerp(1.14,1.22,ramp(t,22.6,24.2)),.475,'cool'); arcline(d,540,1020,ramp(t,22.95,23.72)); ts=23.50
     if not sil(F,d,t,ts): F.person(d)
     shade(d,top=.6,th=.38); C('br',lambda:(cap('তাই','YourBrand',w('brand',0),w('brand',1),462,big=280,c='নিয়ে এসেছে',tc=ws('brand',2,3),maxw=900,small=96),ev('arc',22.95,1),ev('strobe',ts,1))[0]).draw(d,t)
-# ---- the orange poster: product name behind the presenter
+# ---- the brand poster: product name behind the presenter
 def s_logo(d,t,f):
     poster(d); u=ramp(t,24.06,27.2); logo(d,268,ramp(t,24.14,24.5)); a,b=lockup('lk1',640,'Agentic AI','Engineering',[w('brand',4),w('brand',5)],w('brand',6))
     a.draw(d,t); b.draw(d,t); e=eo(ramp(t,24.06,24.62)); tmp=np.empty((H,W,3),np.uint8); F=pface(tmp,f,1.10+.05*u,812,'brand',(1-e)*500); drop(d,F); F.person(d)
@@ -125,7 +125,7 @@ def s_notonly(d,t,f):
     C('no',lambda:cap('শুধু','শেখাই নয়!',w('notonly',0),[w('notonly',1),50.66],452,big=210,mode='word',small=96)).draw(d,t)
 # ---- 11 live classes: number behind the student's head
 def s_live(d,t,f):
-    A=C('li',lambda:(tx('২৬টি','S',480,540,694,'c','od','word',w('live',0),maxw=900),Label('লাইভ ক্লাস',bg=OR,fg=(255,255,255),size=78),cap('এর মাধ্যমে','তৈরি করবেন',ws('live',2,3),[52.48,52.62],1610,big=190,box=False,side='r',mode='word',small=96),ev('label',w('live',1),1),ev('hit',w('live',0),1)))
+    A=C('li',lambda:(tx('২৬টি','S',480,540,694,'c','od','word',w('live',0),maxw=900),Label('লাইভ ক্লাস',bg=OR,fg=ONB,size=78),cap('এর মাধ্যমে','তৈরি করবেন',ws('live',2,3),[52.48,52.62],1610,big=190,box=False,side='r',mode='word',small=96),ev('label',w('live',1),1),ev('hit',w('live',0),1)))
     P=PH('live'); P.draw(d,ramp(t,51.0,53.4),1.06,1.14,par=.03,dy=(190,178),mid=lambda d:(shade(d,top=.80,th=.6),A[0].draw(d,t))); shade(d,bot=.94,bh=.42); A[1].draw(d,800,960,t,w('live',1)); A[2].draw(d,t)
 # ---- ten projects: a wall of ten equal pictures
 def s_projects(d,t,f):

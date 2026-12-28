@@ -14,19 +14,41 @@ Everything is painted with code (Python, OpenCV, a little C) and encoded with ff
 
 <p align="center"><img src="docs/behind.gif" width="720" alt="The same shot twice with one giant Bangla word: left it lies on his hair, right it stands behind his head"></p>
 
+<p align="center"><img src="docs/ad-behind.gif" width="608" alt="The same in a vertical ad: left the caption lies on his hair, right it stands behind his head"></p>
+
 **Clean cut-out, no green screen.** Hair, ears, glasses and hands, from a normal clip in a normal room.
 
 <p align="center"><img src="docs/cutout.gif" width="720" alt="Left the raw clip, right the same man cut out while the background behind him changes: transparent grid, fireworks, blue tech, sparklers, flat lime"></p>
+
+<p align="center"><img src="docs/ad-cutout.gif" width="712" alt="Three steps side by side: the raw clip, the man cut out on flat lime, and the same man in front of fireworks in the ad"></p>
 
 **Captions on the word.** Every word lands when it is spoken, Bangla and English in one line.
 
 <p align="center"><img src="docs/captions.gif" width="720" alt="Four Bangla caption styles: gradient, letter by letter, highlight bar and dashed box"></p>
 
+<p align="center"><img src="docs/ad-captions.gif" width="712" alt="Three shots: a headline above a laptop, a dial that lights up around the presenter, an offer line over a sparkler"></p>
+
+**Words fit into each other.** Bangla letters such as ি, ট and জি rise above the top bar. The small word drops into the empty pocket between them, instead of floating above the line.
+
+<p align="center"><img src="docs/placement.jpg" width="720" alt="Three Bangla captions, before and now: the small white word moves from above the big word into the space between its tall strokes"></p>
+
 **Transitions with their own sound.** Light leak, circle, curve, zoom, flash and more.
 
 <p align="center"><img src="docs/transitions.gif" width="720" alt="Five numbered transitions: light leak, circle, curve, zoom and flash"></p>
 
-Lime is only the colour of these previews. Your ad gets your own brand colour, set in one line of `config.py`.
+<p align="center"><img src="docs/ad-transitions.gif" width="712" alt="Six short shots joined by six different transitions"></p>
+
+## Your brand colour
+
+Lime is only the colour of these previews. The skill has no colour of its own:
+
+- **You name a colour:** it uses exactly that one, for example `#E98249`.
+- **You give a logo or a website:** it reads the colour from there.
+- **You give neither:** it shows you these options and asks. You can also answer with your own.
+
+The caption gradient, light leaks, bars and the call to action all follow from that one colour. Lettering on a bright colour turns dark by itself, so it stays readable.
+
+<p align="center"><img src="docs/colours.jpg" width="720" alt="Six cards with the same caption, bar and light scene in lime, orange, crimson, gold, sky and emerald"></p>
 
 ## What it does
 
@@ -35,6 +57,8 @@ Lime is only the colour of these previews. Your ad gets your own brand colour, s
 - Checks the fonts in your folder, and has two good ones ready if you bring none
 - Cuts out the presenter with whole hair, ears, glasses and beard, also in front of dark shelves, and re-lights the room behind him
 - Keeps his head in front of every caption, dashed box included
+- Uses your brand colour everywhere, or shows options and asks when you have not named one
+- Drops the small word of a caption into the space between the tall strokes of the big one
 - Sets Bangla in a display font and every English word in capitals, sized to match the মাত্রা automatically
 - Places your own app or terminal on real laptop and phone screens in stock footage
 - Light leak, circle, curve, zoom, burn and other transitions, each with its sound
@@ -78,7 +102,7 @@ To stay on one fixed version instead, or to go back to an older one:
 
 ```bash
 git fetch --tags
-git checkout v1.2.0        # any version from the releases page
+git checkout v1.3.0        # any version from the releases page
 git checkout main          # back to the newest
 ```
 
@@ -99,7 +123,7 @@ unzip cinematic-ad-reel.skill -d ~/.claude/skills/
 
 ```bash
 S=~/.claude/skills/cinematic-ad-reel/assets
-cp -r $S/template/{engine.py,kit.py,timeline.py,sound.py,preview.py,render.py,fast.c,tools} my-reel/
+cp -r $S/template/{engine.py,colors.py,kit.py,timeline.py,sound.py,preview.py,render.py,fast.c,tools} my-reel/
 cp $S/template/prep/6_cutout.py my-reel/prep/
 cp $S/sfx/* my-reel/sfx/
 ```
@@ -121,7 +145,8 @@ python3 scripts/check_fonts.py my-folder
 
 ```bash
 bash scripts/new_project.sh my-reel      # makes a project, compiles the C part, downloads the matting model
-cd my-reel                               # fill in config.py and segments.py
+cd my-reel                               # fill in config.py (brand colour!) and segments.py
+python3 tools/palette.py colours.jpg      # brand colour options, if you have none yet
 python3 prep/1_listen.py --sound         # what is said, and when
 python3 prep/2_align.py                  # word timing
 python3 prep/3_base.py

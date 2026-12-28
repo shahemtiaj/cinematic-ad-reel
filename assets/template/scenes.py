@@ -5,7 +5,7 @@ from kit import *
 # ---- hook: a bolt of light re-lights the room; small line tucked onto a big gradient line; name plate behind the shoulder
 def s_hook(d,t,f):
     f=min(f,lastf('hook')); F=relight(d,t,f,lerp(1.04,1.20,eo(t/.5,2.5))+.035*ramp(t,.5,2.2),px=lerp(0,-70,eio(ramp(t,w('hook',4)-.18,w('hook',4)+.15))))
-    A=C('hook',lambda:(cap('আগামী দিনের','AI Engineer',ws('hook',0,1),w('hook',2),0,big=250,maxw=880,small=92).top(TOP),Label('হতে চান?',bg=OR,fg=(255,255,255),size=74),ev('label',w('hook',4),1)))
+    A=C('hook',lambda:(cap('আগামী দিনের','AI Engineer',ws('hook',0,1),w('hook',2),0,big=250,maxw=880,small=92).top(TOP),Label('হতে চান?',bg=OR,fg=ONB,size=74),ev('label',w('hook',4),1)))
     A[1].draw(d,826,868,t,w('hook',4)); F.person(d); shade(d,top=.55*io(t,0,.4),th=.36); A[0].draw(d,t)
 # ---- offer: streak of light around him, silhouette strobe on the key word
 T_OFFER=seg('offer')/FPS
@@ -13,7 +13,7 @@ def s_offer(d,t,f):
     F=Face(d,f,lerp(1.14,1.22,ramp(t,T_OFFER,T_OFFER+1.6)),.475,'cool'); arcline(d,540,1020,ramp(t,T_OFFER+.35,T_OFFER+1.12)); ts=w('offer',2)
     if not sil(F,d,t,ts): F.person(d)
     shade(d,top=.6,th=.38); C('of',lambda:(cap('তাই আমরা','নিয়ে এসেছি',ws('offer',0,1),ws('offer',2,3),0,big=230,mode='word',maxw=880,small=96).top(TOP),ev('arc',T_OFFER+.35,1),ev('strobe',ts,1))[0]).draw(d,t)
-# ---- the product name builds up behind his head. With footage at hand, use buildup() over two or three real shots instead. The orange poster is for the end only.
+# ---- the product name builds up behind his head. With footage at hand, use buildup() over two or three real shots instead. The brand poster is for the end only.
 T_NAME=w('offer',4)-.12 if WT else T_OFFER+1.8
 def s_name(d,t,f):
     A=C('nm',lambda:(settle_top([tx('AI','S',230,540,0,'c','od','word',w('offer',4),maxw=930),tx('Engineering','S',330,540,0,'c','od','word',w('offer',5),maxw=930)],TOP),settle([tx('Program','S',200,540,0,'c','w','word',w('offer',6),maxw=930)],BOT)))

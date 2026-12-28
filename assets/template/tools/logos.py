@@ -1,5 +1,5 @@
 """Official tool logos as PNG from open icon packages (npm): lobehub icons for AI tools, devicon for developer tools.
-python3 tools/logos.py openai claude gemini python docker      -> logos/<name>.png in colour, and logos/<name>_w.png in white for dark or orange backgrounds
+python3 tools/logos.py openai claude gemini python docker      -> logos/<name>.png in colour, and logos/<name>_w.png in white for dark or brand-coloured backgrounds
 The marks belong to their owners: use them only to name the tools the speaker really mentions, unchanged."""
 import sys,os,re,subprocess,glob; sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import config as cfg
 from playwright.sync_api import sync_playwright

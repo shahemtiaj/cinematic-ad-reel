@@ -2,7 +2,7 @@
 All frames are 1080x1920 BGR uint8. Colours in arguments are RGB unless a comment says BGR."""
 
 import ctypes,numpy as np,cv2,math,os,functools,regex
-import config as cfg
+import config as cfg, colors
 from PIL import Image,ImageDraw,ImageFont
 cv2.setNumThreads(1)
 W,H=1080,1920
@@ -11,7 +11,7 @@ u8=np.ctypeslib.ndpointer(np.uint8,flags='C'); f32=np.ctypeslib.ndpointer(np.flo
 L.over.argtypes=[u8,I,I,u8,I,I,I,I,I]; L.warp.argtypes=[u8,I,I,u8,I,I,f32,I,I,I,I,I]; L.matte.argtypes=[u8,u8,u8,I]
 L.fill.argtypes=[u8,I,I,I,I,I]; L.fillm.argtypes=[u8,u8,I,I,I,I,I]; L.scrim.argtypes=[u8,I,I,u8,I,I,I,I]; L.screen.argtypes=[u8,u8,I]; L.addc.argtypes=[u8,u8,I]; L.subc.argtypes=[u8,u8,I,I]
 
-OR=cfg.BRAND; INKC=cfg.INK; RED=cfg.RED; bgr=lambda c:tuple(int(x) for x in c[::-1]); BR=bgr(OR); INKB=bgr(INKC)      # BR, INKB: BGR, for direct painting
+OR=colors.parse(os.environ.get('REEL_BRAND') or cfg.BRAND); INKC=cfg.INK; ONB=colors.on(OR,INKC); RED=cfg.RED; bgr=lambda c:tuple(int(x) for x in c[::-1]); BR=bgr(OR); INKB=bgr(INKC)      # BR, INKB: BGR, for direct painting
 mixc=lambda a,b,k:tuple(int(round(x+(y-x)*k)) for x,y in zip(a,b))
 
 clamp=lambda x,a=0.,b=1.:a if x<a else b if x>b else x
@@ -139,9 +139,8 @@ def orb(d,k,cx=540,cy=850):
         G=cv2.resize(core,(W,H)); L.fillm(d,np.ascontiguousarray(G),W*H,255,255,255,256)
     elif k<9: white(d,(1.,.94,.8,.62,.44,.28,.16,.08,.03)[k])
 
-def _stops(c): return ((0,mixc(c,(255,255,255),.60)),(.24,mixc(c,(255,255,255),.34)),(.50,mixc(c,(255,255,255),.13)),(.78,mixc(c,(255,255,255),.03)),(1,mixc(c,(0,0,0),.05)))
-ODARK=cfg.CAPTION_STOPS or _stops(OR)
-OLIGHT=((0,mixc(OR,(255,255,255),.12)),(.40,mixc(OR,(255,255,255),.03)),(.75,mixc(OR,(0,0,0),.04)),(1,mixc(OR,(0,0,0),.12)))
+ODARK=(not os.environ.get('REEL_BRAND') and cfg.CAPTION_STOPS) or colors.stops(OR); LIT=colors.onlight(OR)
+OLIGHT=((0,mixc(LIT,(255,255,255),.12)),(.40,mixc(LIT,(255,255,255),.03)),(.75,mixc(LIT,(0,0,0),.04)),(1,mixc(LIT,(0,0,0),.12)))
 GLOW=mixc(OR,(255,255,255),.12)
 WHITE=((0,(255,255,255)),(1,(255,255,255))); INKS=((0,(38,36,40)),(1,(20,19,22))); GREY=((0,(255,255,255)),(.6,(226,226,232)),(1,(176,178,190)))
 STY=dict( # stops, glow colour, glow gain, shadow, bevel
@@ -178,7 +177,7 @@ class Tx:
     """caption line. x anchor, y baseline; words or letters on their own times"""
     def __init__(s,t,f,size,x,y,al='l',style='od',mode='word',times=0.,stag=.05,maxw=None,tout=None,box=False,boxt=None):
         if maxw: size=fit(t,f,maxw,size)
-        s.size=size;s.t=t;s.y=y;s.mode=mode;s.tout=tout;s.box=box;s.style=style
+        s.size=size;s.t=t;s.f=f;s._dk=None;s.y=y;s.mode=mode;s.tout=tout;s.box=box;s.style=style
         F_=font(f,size); tot=F_.getlength(t); s.w=tot; s.x=x-(tot/2 if al=='c' else tot if al=='r' else 0)
         asc=int(size*1.2); Hh=asc+int(size*.55); pad=int(size*.3); gl=int(size*.42)+6 if STY[style][1] is not None else int(size*.24)+4
         G=_field(int(tot)+2*pad,Hh,size,asc,STY[style][0])
@@ -210,9 +209,16 @@ class Tx:
         """top and bottom of what is really painted, dashed box included"""
         if not s.box: return s.bb[1],s.bb[3]
         p=BOXPAD+BOXTH; q=14+BOXTH; return min(s.body[0]-p,s.bb[1]-q),max(s.body[1]+p,s.bb[3]+q)      # optically centred: equal air above and below the body, tails stay inside
+    def onbrand(s,d,dx,dy):
+        """white lettering that stands on a bright brand surface (bar, band, poster) turns to ink by itself"""
+        x0,x1=int(clamp(s.bb[0]+dx,0,W-1)),int(clamp(s.bb[2]+dx,1,W)); y0,y1=int(clamp(s.bb[1]+dy,0,H-1)),int(clamp(s.bb[3]+dy,1,H)); r=d[y0:y1:6,x0:x1:6]
+        if not r.size or (np.abs(r.astype(np.int16)-np.array(BR,np.int16)).max(-1)<60).mean()<=.55: return s
+        if s._dk is None: s._dk=Tx(s.t,s.f,s.size,s.x,s.y,'l','ink',s.mode,[u[1] for u in s.units],tout=s.tout)
+        s._dk.y=s.y; s._dk.bb=s.bb; return s._dk
     def draw(s,d,t,dx=0,dy=0,op=1.,front=False):
         """a text that touches the presenter's head goes behind it by itself. front=True only for words on a panel that covers him on purpose"""
         if t<min(s.t0,s.boxt): return
+        if ONB!=(255,255,255) and s.style in('wh','fs','w','wp') and (z:=s.onbrand(d,dx,dy)) is not s: return z.draw(d,t,dx,dy,op,front)
         g=int(s.size*.9)+40; q=lambda: s._draw(d,t,dx,dy,op)
         return q() if front else behind(d,(s.bb[0]+dx-g,s.bb[1]+dy-g,s.bb[2]+dx+g,s.bb[3]+dy+g),q)
     def _draw(s,d,t,dx,dy,op):
@@ -320,14 +326,16 @@ FACE=cfg.FACE
 NOISE=np.random.default_rng(2).integers(0,5,(H,W,3)).astype(np.uint8)
 _qy,_qx=np.mgrid[0:QH,0:QW].astype(np.float32)
 VIG=np.clip(1.08-.55*(((_qx/QW-.5)/.62)**2+((_qy/QH-.48)/.62)**2),.25,1.05)[...,None]
+ROOMC=np.array([.92,.60,.34],np.float32) if getattr(cfg,'ROOM',None) is None else np.array(colors.parse(cfg.ROOM)[::-1],np.float32)/255
+WARMC=np.array([.12,.34,.95],np.float32) if OR[0]>=max(OR[1:]) else np.array(BR,np.float32)/max(OR)*.72          # 'warm': the room in brand light
 def grade(b,g):
     """b float BGR 0..255 quarter size"""
     if g=='raw': return b*.86*VIG
     Y=(b@np.array([.114,.587,.299],np.float32))[...,None]; y=Y/255; y=np.clip(y*y*(3-2*y)*.85+y*.35,0,1)*255
-    if g=='cool': c=y*np.array([.92,.60,.34],np.float32)*.88+b*np.array([.10,.10,.22],np.float32)*.55
+    if g=='cool': c=y*ROOMC*.88+b*np.array([.10,.10,.22],np.float32)*.55
     elif g=='red': c=y*np.array([.05,.03,1.0],np.float32)*.95+b*np.array([.03,.03,.25],np.float32)
     elif g=='night': c=y*np.array([.62,.50,.44],np.float32)*.42
-    elif g=='warm': c=y*np.array([.12,.34,.95],np.float32)*.75+b*.10
+    elif g=='warm': c=y*WARMC*.75+b*.10
     return np.clip(c*VIG,0,255)
 _ALUT=np.clip((np.arange(256)-10)*1.065,0,255).astype(np.uint8)
 def clean_edge(fg,mm):
@@ -447,7 +455,7 @@ def veil(d,top,a=.9,end=.42,rise=380,hold=1262):
         y=np.arange(H,dtype=np.float32); u=np.clip((y-(top-rise))/(rise+30),0,1); u=u*u*(3-2*u)*a; v=np.clip((y-hold)/360,0,1); v=v*v*(3-2*v); _veil[k]=(np.clip(u*(1-v)+np.minimum(u,end)*v,0,1)*255).astype(np.uint8)
     L.scrim(d,W,H,_veil[k],14,9,8,190)
 # ---------- transitions
-O1=np.array(bgr(mixc(OR,(255,120,0),.25)),np.float32); O2=np.array(bgr(mixc(OR,(255,255,255),.80)),np.float32)
+O1=np.array(bgr(mixc(OR,(255,120,0),.25) if OR[0]>=max(OR[1:])*1.3 and OR[1]>=OR[2] else OR),np.float32); O2=np.array(bgr(mixc(OR,(255,255,255),.80)),np.float32)
 def sst(x,a,b): x=np.clip((x-a)/(b-a),0,1); return x*x*(3-2*x)
 def leak2(d,k,seed=0,cx=540,cy=820):
     """light leak as in the references. k = frame relative to the cut: -6..9"""
@@ -547,10 +555,10 @@ class Clip:
         im=s.get(i); hh,ww=im.shape[:2]; k=W/ww*z; cv2.warpAffine(im,np.float32([[k,0,540-ww/2*k+dx],[0,k,960-hh/2*k+dy]]),(W,H),dst=d,flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT_101)
 # ---------- fixed label and logo
 class Hud:
-    """mode 0 dark footage, 1 light stage, 2 orange poster"""
+    """mode 0 dark footage, 1 light stage, 2 brand poster"""
     def __init__(s):
         s.badge=load(cfg.BADGE,w=126); s.sh=shadow_of(s.badge,10,(0,0,0),.45); s.lb=[Tx(cfg.SITE_LINE,'T',28,52,78,'l',a,'word',-9) for a in('wp','ink')]
-        s.site=[label(cfg.SITE,bg,(255,255,255),size=60,r=4,sh=0) for bg in(OR,OR,INKC)]
+        s.site=[label(cfg.SITE,bg,ONB if bg==OR else (255,255,255),size=60,r=4,sh=0) for bg in(OR,OR,INKC)]
         for x in s.site: x.im=np.ascontiguousarray(x.im[30:-30,30:-30]); x.h,x.w=x.im.shape[:2]
         for i,x in enumerate(s.site): q=cv2.resize(x.im,(int(x.w*.94),int(x.h*.86)),interpolation=cv2.INTER_AREA); s.site[i]=Sprite(q)
     def draw(s,d,mode=0,op=1.):

@@ -29,10 +29,10 @@ Test for the "AI slop vibe": cover the footage and look only at what was drawn. 
 
 A block of two lines, sometimes three, made with `cap(small, big, times_small, times_big, y, ...)`.
 
-- **Big line**: the one or two words to remember. On dark pictures the gradient `od`: pale peach at the top, bright orange in the middle, pure brand orange at the bottom, a slight diagonal shimmer, a thin lit top edge, a soft glow, a tight dark shadow. Flat orange text and a two-colour rainbow gradient were both rejected.
-- **Small line**: white, `side='r'` puts its right end over the right end of the big line, close enough to nearly touch it but never on top of a letter. `Cap` measures the painted letters and keeps 16 px (12 px above a dashed box), so hooks such as ি need no hand tuning. `side='l'` for the left end when the picture needs the right side free. The client's words: a small line in the middle looks lost, move it to the right.
+- **Big line**: the one or two words to remember. On dark pictures the gradient `od`, made from the brand colour: very light at the top, glowing in the middle, the pure colour at the bottom, a slight diagonal shimmer, a thin lit top edge, a soft glow, a tight dark shadow. Flat one-colour text and a two-colour rainbow gradient were both rejected.
+- **Small line**: white, and *inside* the shape of the big word. Bangla letters such as ি ী ট ঠ জি র্ rise above the top bar; between two of them is an empty pocket, and that is where the small word goes, as low as the letters allow, a little smaller if needed (client's drawing on three slides: "move the text, use this style in every text line"). `cap` does it by itself. Two words in two pockets: `pockets(big,[('৫টা',t1,(0,.46)),('সিনেমাটিক',t2,(.5,1))])`. A word with a flat top (পেছনে, দক্ষতা) or in capitals has no pocket: there `side='r'` puts the small line's right end over the right end of the big line, close enough to nearly touch it but never on top of a letter. `tuck=False` switches the pocket off. `Cap` measures the painted letters and keeps 16 px (12 px above a dashed box), so hooks such as ি need no hand tuning. `side='l'` for the left end when the picture needs the right side free. The client's words: a small line in the middle looks lost, move it to the right.
 - **Third line** (`c=`): small, below the big one at the right.
-- On light scenes: big line `light=True` (plain orange tones, no glow), small line ink.
+- On light scenes: big line `light=True` (a darker shade of the brand colour, no glow), small line ink.
 - **Dashed box** around the big line (`box=True`, default on dark): only in presenter shots, like a selection in an editor. Off (`box=False`) over footage. The client marked it seven times in one round, so its construction is fixed in the engine: four solid corner pieces that always meet, whole dashes with equal gaps between them, a full line on all four sides, the same distance (26 px) from the letters on every side, centred on the body of the letters so a hanging `?` or `ু` does not push the word up. Do not draw another box by hand.
 - **Line gap**: lines of one block stand 24 px apart, measured from ink to ink. `snug([...],BOT)` or `snug([...],top=TOP)` measures from letter to letter and lets lines slide into each other; `settle` and `settle_top` measure whole lines. A gap that comes from font metrics or a guessed baseline looks far too wide with capitals; "the line gap is too much" was the first comment on the second ad.
 - Words arrive exactly when spoken. `mode='char'` types letters of one strong word with a small pop, `mode='word'` lets each word rise and sharpen. Vary them.
@@ -43,9 +43,10 @@ The spoken sentence is not transcribed in full. The caption is a headline for th
 ## 4. Colour
 
 - One brand colour, ink (near-black 22,21,24), white, and an off-white for light scenes. Red only for "wrong, the old way": the turn from user to builder, the tape across "not the same thing".
-- Presenter shots: cool blue-grey room (`'cool'`), so skin and orange stand out. `'red'` for the negative moment.
+- Presenter shots: cool blue-grey room (`'cool'`), so skin and brand colour stand out; `ROOM` in `config.py` tints it. `'red'` for the negative moment.
 - Footage: a little darker and calmer than the original (gamma about .86, contrast 1.08, saturation .95), all clips with the same treatment so they feel like one shoot.
-- Ask for or read the brand colour; never invent one.
+- The brand colour comes from the user or their logo; without either, show `tools/palette.py` and ask. Never keep a colour from another project.
+- On a bright brand colour (lime, yellow, gold, sky) lettering is dark, on a deep one white. `Tx` switches white lettering that stands on a brand surface by itself; for a `Label` use `fg=ONB`.
 
 ## 5. Layout and safe zone
 
@@ -98,7 +99,7 @@ Two to five per video, as rhythm changes:
 
 ## 10. Corner label
 
-Top left: a small line ("ভর্তি হতে ভিজিট করুন") over the site in capitals on a flat brand rectangle. Top right: the round logo badge. It stays in place through every cut, switches to its version for light or orange scenes (`hud_mode`), and disappears on the closing poster.
+Top left: a small line ("ভর্তি হতে ভিজিট করুন") over the site in capitals on a flat brand rectangle. Top right: the round logo badge. It stays in place through every cut, switches to its version for light or brand-coloured scenes (`hud_mode`), and disappears on the closing poster.
 
 ## 11. Rejected, do not repeat
 
@@ -114,12 +115,14 @@ Top left: a small line ("ভর্তি হতে ভিজিট করুন"
 - a word cut off by the transition
 - a weak ending with only a logo
 - captions or logos outside the safe zone, in any scene
-- wide gaps between the lines of one block
+- wide gaps between the lines of one block, or a small word floating above the tall strokes while there is an empty pocket beside them
+- white lettering on a bright brand colour
+- the same dashed box on every caption
 - dashed boxes with open or uneven corners, or text that sits off-centre in its box
 - text, boxes or name plates on his face or hair
 - words that touch the laptop, phone or logo they talk about
 - an opening shot without him, when he is the one who speaks
 - a white outline around the presenter; jagged ears, chipped hair, a piece of the room stuck to his head
-- the orange poster in the middle of every video
+- the brand poster in the middle of every video
 - a word, name or certificate on screen that he does not say
 - lines of invented benefits, numbers or testimonials

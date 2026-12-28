@@ -18,11 +18,13 @@ FONT_LATIN=P('fonts','latin.ttf')      # Bebas Neue unless the user chose anothe
 LATIN_SCALE=None                  # None = measured for each Bangla face, so the capitals meet its top bar; or a number such as .965
 
 # ---- brand
-BRAND=(253,73,0)                  # RGB
+# The colour of captions, bars, light leaks and the call to action. An (R,G,B), a '#RRGGBB', or one of the ready names in colors.py: lime, orange, crimson, gold, sky, emerald.
+# It is the user's choice: take the one they gave, or read it from their logo, or ask and show them `python3 tools/palette.py colours.jpg`. Never ship a colour nobody chose.
+BRAND=None
+CAPTION_STOPS=None                # caption gradient on dark footage, top to bottom: None = made from BRAND, or your own ((0,(r,g,b)),(.24,...),(.50,...),(.78,...),(1,...))
+ROOM=None                         # tint of the room behind the presenter: None = cool blue, or an (R,G,B) / name, for example (24,138,104) for a green room with lime text
 INK=(22,21,24)                    # near-black for panels and text on light
 RED=(206,14,45)                   # "wrong / old way" only
-# caption gradient on dark footage, top to bottom. None = built from BRAND. These stops were tuned by eye for the orange.
-CAPTION_STOPS=((0,(255,206,164)),(.24,(255,160,92)),(.50,(255,112,34)),(.78,(255,82,8)),(1,(246,62,0)))
 SITE='yoursite.com'               # shown in capitals in the corner label and the call to action
 SITE_LINE='ভর্তি হতে ভিজিট করুন'       # small line above the corner label
 BADGE=P('ui','badge.png')         # round logo, top right
