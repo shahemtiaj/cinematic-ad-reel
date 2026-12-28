@@ -1,5 +1,6 @@
 """Finished example: the 75.7 s Bangla course ad this skill was distilled from (36 shots; the brand name is replaced).
-Read it for composition, sizes and timing. To run it, copy it over scenes.py in a project that has the same segments, clips, photos and logos."""
+Read it for ideas, transitions and timing. It is older than the rule that every caption stays inside the safe zone: its low captions (y 1500-1760), the middle poster
+and the outline F.person(d,.9) are not to be copied; for layout see security_ad_scenes.py. To run it, copy it over scenes.py in a project that has the same segments, clips, photos and logos."""
 from kit import *
 UI=cfg.UI+'/'
 # ---- 1 hook: a bolt of light re-lights the room; name plate behind his shoulder; gradient caption
