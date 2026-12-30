@@ -1,0 +1,8 @@
+# Keep LF line endings on every system. Git for Windows converts text files to
+# CRLF by default, which breaks the shell scripts under Linux and WSL.
+* text=auto eol=lf
+
+*.gif binary
+*.jpg binary
+*.mp3 binary
+*.ttf binary
